@@ -36,6 +36,7 @@ declare -A NameToImage=(
     ["hare"]="hare"
     ["goose"]="goose"
     ["moonbit"]="moonbit"
+    ["blood"]="blood"
     ["nax"]="nax"
     ["copper"]="copper"
     ["gleam"]="gleam"
