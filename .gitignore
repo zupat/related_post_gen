@@ -102,3 +102,7 @@ flix/packages.lock
 
 # Goose
 goose/related
+
+# Blood
+blood/related
+blood/.blood/
