@@ -72,9 +72,9 @@ docker run -e TEST_NAME=go -it --rm go_databench
 | Rust | $\textsf{\color{lightgreen}12.67 ms}$ | 162.05 ms | 1.26 s | 1.43 s |
 | Blood | 12.68 ms | 161.18 ms | 1.27 s | 1.44 s |
 | c3 | 13.40 ms | 176.00 ms | 1.29 s | 1.48 s |
+| C++ | 14.00 ms | 161.67 ms | 1.37 s | 1.55 s |
 | Zig | 14.20 ms | 168.67 ms | 1.42 s | 1.60 s |
 | Odin | 14.38 ms | 178.97 ms | 1.43 s | 1.62 s |
-| C++ | 14.30 ms | 178.33 ms | 1.46 s | 1.65 s |
 | Go | 16.66 ms | 233.08 ms | 1.96 s | 2.21 s |
 | D | 18.76 ms | 236.75 ms | 1.98 s | 2.24 s |
 | Neat | 21.99 ms | 260.59 ms | 2.16 s | 2.45 s |

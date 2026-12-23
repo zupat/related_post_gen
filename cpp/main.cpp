@@ -51,30 +51,32 @@ void to_json(json &j, const RelatedPosts &rp)
     j["related"] = related;
 }
 
-using TagMap = std::unordered_map<std::string, std::unique_ptr<std::vector<int>>>;
+using TagMap = std::unordered_map<std::string, std::unique_ptr<std::vector<uint8_t*>>>;
 
 struct TagPost {
   std::unique_ptr<Post const, Deleter<Post const>> post;
-  std::vector<std::unique_ptr<std::vector<int>, Deleter<std::vector<int>>>> tags;
+  std::vector<std::unique_ptr<std::vector<uint8_t*>, Deleter<std::vector<uint8_t*>>>> tags;
 };
 
-void create_tagPost(std::deque<Post> const& posts, std::vector<TagPost>& tps, TagMap& tm) {
+// Store direct pointers to each post's count byte (D v2-style pointer lists)
+// so the hot loop avoids index lookups and bounds checks.
+void create_tagPost(std::deque<Post> const& posts, std::vector<uint8_t>& taggedPostCount, std::vector<TagPost>& tps, TagMap& tm) {
   for (size_t i = 0; i < posts.size(); ++i) {
       auto& tp = tps.at(i) ;
       tp.post = std::move(std::unique_ptr<Post const, Deleter<Post const>>(&(posts.at(i))));
 
       for (auto const&tag : posts.at(i).tags)
       {
-          std::vector<int>* vp = nullptr;
+          std::vector<uint8_t*>* vp = nullptr;
           auto it = tm.find(tag);
 
           if (it == tm.end()) {
-            auto p = tm.insert({tag, std::make_unique<std::vector<int>>()});
-            p.first->second->emplace_back(i);
+            auto p = tm.insert({tag, std::make_unique<std::vector<uint8_t*>>()});
+            p.first->second->emplace_back(&taggedPostCount[i]);
             vp = p.first->second.get();
           }
           else {
-            it->second->emplace_back(i);
+            it->second->emplace_back(&taggedPostCount[i]);
             vp = it->second.get();
           }
           tp.tags.emplace_back(vp);
@@ -105,10 +107,8 @@ std::deque<Post> read_posts(){
     return posts;
 }
 
-void do_work(size_t b, size_t e, std::vector<TagPost>const& posts,  std::vector<RelatedPosts>& allRelatedPosts)
+void do_work(size_t b, size_t e, std::vector<TagPost>const& posts,  std::vector<RelatedPosts>& allRelatedPosts, std::vector<uint8_t>& taggedPostCount)
 {
-    std::vector<uint8_t> taggedPostCount(posts.size());
-
     for (size_t i = b; i < e; ++i)
     {
         std::memset(taggedPostCount.data(), 0, posts.size());
@@ -119,9 +119,9 @@ void do_work(size_t b, size_t e, std::vector<TagPost>const& posts,  std::vector<
 
         for (const auto &tag : p.tags)
         {
-            for (auto otherPostIdx : *tag)
+            for (auto* ptr : *tag)
             {
-                taggedPostCount.at(otherPostIdx) += 1;
+                *ptr += 1;
             }
         }
 
@@ -194,11 +194,12 @@ int main()
     auto const start = std::chrono::high_resolution_clock::now();
 
     std::vector<TagPost> tps(posts.size());
+    std::vector<uint8_t> taggedPostCount(posts.size());
     TagMap tmap;
-    create_tagPost(posts, tps, tmap);
+    create_tagPost(posts, taggedPostCount, tps, tmap);
 
     std::vector<RelatedPosts> allRelatedPosts(posts.size());
-    do_work(0, tps.size(), tps, allRelatedPosts);
+    do_work(0, tps.size(), tps, allRelatedPosts, taggedPostCount);
 
     auto const end = std::chrono::high_resolution_clock::now();
     auto const elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
