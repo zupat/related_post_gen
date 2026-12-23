@@ -75,12 +75,12 @@ docker run -e TEST_NAME=go -it --rm go_databench
 | Zig | 14.20 ms | 168.67 ms | 1.42 s | 1.60 s |
 | Odin | 14.38 ms | 178.97 ms | 1.43 s | 1.62 s |
 | C++ | 14.30 ms | 178.33 ms | 1.46 s | 1.65 s |
+| Go | 16.66 ms | 233.08 ms | 1.96 s | 2.21 s |
 | D | 18.76 ms | 236.75 ms | 1.98 s | 2.24 s |
 | Neat | 21.99 ms | 260.59 ms | 2.16 s | 2.45 s |
 | C# (AOT) | 18.68 ms | 255.26 ms | 2.20 s | 2.47 s |
 | C# (JIT) | 20.53 ms | 276.16 ms | 2.17 s | 2.47 s |
 | Fortran | 14.40 ms | 233.33 ms | 2.29 s | 2.54 s |
-| Go | 21.93 ms | 306.24 ms | 2.66 s | 2.99 s |
 | Goose | 24.05 ms | 334.43 ms | 2.95 s | 3.31 s |
 | F# (JIT) | 24.04 ms | 352.32 ms | 3.06 s | 3.43 s |
 | Java (GraalVM) | 25.00 ms | 356.33 ms | 3.38 s | 3.76 s |
