@@ -1,12 +1,15 @@
-# r2u provides Ubuntu CRAN binaries and bspm-backed install.packages().
+# rocker/r2u provides R and the compiler toolchain. Install packages from CRAN
+# instead of r2u's bspm apt bridge: a timeout on the r2u mirror makes `apt update`
+# fail the whole build.
 FROM rocker/r2u:24.04
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
+RUN rm -f /etc/apt/sources.list.d/r2u.sources && \
+    apt-get update && apt-get install -y --no-install-recommends \
     git python3-pip time which curl ca-certificates && \
     rm -rf /var/lib/apt/lists/* && \
     pip3 install --break-system-packages --no-cache-dir faker nanoid
 
-RUN Rscript -e 'install.packages(c("jsonlite", "fastmap", "yyjsonr", "here", "rlang"), quiet = TRUE)'
+RUN Rscript -e 'bspm::disable(); install.packages(c("jsonlite", "fastmap", "yyjsonr", "here", "rlang"), repos = "https://cloud.r-project.org", quiet = TRUE)'
 
 WORKDIR /app
 RUN mkdir -p /results
