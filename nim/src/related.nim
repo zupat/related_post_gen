@@ -1,4 +1,4 @@
-import std/[hashes, math, monotimes, sugar, tables, times]
+import std/[hashes, math, monotimes, tables, times]
 import pkg/[decimal, jsony, xxhash]
 
 const N: Positive = 5
@@ -54,51 +54,55 @@ func genTagMap(posts: seq[Post]): Table[string, seq[int]] =
 func countTaggedPost(
     posts: seq[Post],
     tagMap: Table[string, seq[int]],
-    i: int): seq[uint8] =
-  result = newSeq[uint8](posts.len)
+    i: int,
+    counts: var seq[uint8]) =
   for tag in posts[i].tags[]:
     try:
       for relatedIDX in tagMap[tag]:
-        inc result[relatedIDX]
+        inc counts[relatedIDX]
     except KeyError as e:
       raise (ref Defect)(msg: e.msg)
-  result[i] = 0 # remove self
+  counts[i] = 0 # remove self
 
 func findTopN(
     posts: seq[Post],
     tagMap: Table[string, seq[int]],
-    i: int): array[N, Post] =
-  let taggedPostCount = countTaggedPost(posts, tagMap, i)
+    i: int,
+    counts: var seq[uint8]): array[N, Post] =
+  countTaggedPost(posts, tagMap, i, counts)
   var
     minCount = 0
     topN: array[N*2, int]
   # counts for related posts in even indices of topN
   # indices of related posts in odd indices of topN
-  for i, count in taggedPostCount:
-    let count = count.int
+  for j in 0..<counts.len:
+    let count = int(counts[j])
+    counts[j] = 0
     if count > minCount:
       var pos = (N-2)*2
       while (pos >= 0) and (count > topN[pos]):
         dec(pos, 2)
       inc(pos, 2)
       if pos < (N-1)*2:
-        for j in countdown((N-2)*2, pos, 2):
-          topN[j+2] = topN[j]
-          topN[j+3] = topN[j+1]
+        for k in countdown((N-2)*2, pos, 2):
+          topN[k+2] = topN[k]
+          topN[k+3] = topN[k+1]
       topN[pos] = count
-      topN[pos+1] = i
+      topN[pos+1] = j
       minCount = topN[(N-1)*2]
-  for i in 0..<N:
-    result[i] = posts[topN[i*2+1]]
+  for idx in 0..<N:
+    result[idx] = posts[topN[idx*2+1]]
 
 func process(posts: seq[Post]): seq[RelatedPosts] =
   let tagMap = posts.genTagMap
-  collect:
-    for i, post in posts:
-      RelatedPosts(
-        `"_id"`: post.`"_id"`,
-        tags: post.tags,
-        related: posts.findTopN(tagMap, i))
+  # Reuse one count buffer across posts; findTopN clears each slot while scanning.
+  var counts = newSeq[uint8](posts.len)
+  result = newSeq[RelatedPosts](posts.len)
+  for i, post in posts:
+    result[i] = RelatedPosts(
+      `"_id"`: post.`"_id"`,
+      tags: post.tags,
+      related: posts.findTopN(tagMap, i, counts))
 
 {.pop.}
 
