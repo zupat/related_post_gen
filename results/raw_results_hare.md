@@ -1,41 +1,41 @@
 
 Hare:
 
-	Processing time (w/o IO): 41.8ms
-	total: 0.09s memory: 2184k
-	Processing time (w/o IO): 41.5ms
-	total: 0.09s memory: 2184k
-	Processing time (w/o IO): 41.4ms
-	total: 0.09s memory: 2184k
-	Processing time (w/o IO): 41.4ms
-	total: 0.09s memory: 2184k
-	Processing time (w/o IO): 41.2ms
-	total: 0.09s memory: 2184k
-	Processing time (w/o IO): 41.7ms
-	total: 0.09s memory: 2184k
-	Processing time (w/o IO): 42.9ms
-	total: 0.09s memory: 2184k
-	Processing time (w/o IO): 42ms
-	total: 0.09s memory: 2184k
-	Processing time (w/o IO): 42.6ms
-	total: 0.09s memory: 2184k
-	Processing time (w/o IO): 41.2ms
-	total: 0.09s memory: 2184k
+	Processing time (w/o IO): 27.4ms
+	total: 0.07s memory: 2184k
+	Processing time (w/o IO): 26.7ms
+	total: 0.07s memory: 2184k
+	Processing time (w/o IO): 26.8ms
+	total: 0.07s memory: 2184k
+	Processing time (w/o IO): 25.9ms
+	total: 0.07s memory: 2184k
+	Processing time (w/o IO): 26.7ms
+	total: 0.07s memory: 2184k
+	Processing time (w/o IO): 27.6ms
+	total: 0.07s memory: 2184k
+	Processing time (w/o IO): 27.2ms
+	total: 0.07s memory: 2184k
+	Processing time (w/o IO): 26.4ms
+	total: 0.07s memory: 2184k
+	Processing time (w/o IO): 26.7ms
+	total: 0.07s memory: 2184k
+	Processing time (w/o IO): 27.4ms
+	total: 0.07s memory: 2184k
 
 Hare:
 
-	Processing time (w/o IO): 621ms
-	total: 0.81s memory: 6084k
-	Processing time (w/o IO): 615ms
-	total: 0.81s memory: 6084k
-	Processing time (w/o IO): 614ms
-	total: 0.81s memory: 5960k
+	Processing time (w/o IO): 383ms
+	total: 0.56s memory: 6336k
+	Processing time (w/o IO): 379ms
+	total: 0.56s memory: 6460k
+	Processing time (w/o IO): 383ms
+	total: 0.56s memory: 6336k
 
 Hare:
 
-	Processing time (w/o IO): 5490ms
-	total: 6.11s memory: 17748k
-	Processing time (w/o IO): 5470ms
-	total: 6.09s memory: 17744k
-	Processing time (w/o IO): 5470ms
-	total: 6.09s memory: 17744k
+	Processing time (w/o IO): 3400ms
+	total: 3.95s memory: 18764k
+	Processing time (w/o IO): 3390ms
+	total: 3.95s memory: 18764k
+	Processing time (w/o IO): 3390ms
+	total: 3.95s memory: 18768k

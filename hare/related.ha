@@ -362,9 +362,10 @@ fn parse_posts(buf: []u8, tt: *tag_table) []post = {
 	return posts;
 };
 
-// Turns the per-tag post counts collected while parsing into a compact
-// compressed sparse row table, so the scoring loop walks contiguous memory.
-fn build_tag_posts(posts: []post, tt: *tag_table) [][]u32 = {
+// Turns the per-tag post counts collected while parsing into compact slices of
+// direct pointers into the count array (D v2-style pointer lists), so the
+// scoring loop increments counts without index lookups or bounds checks.
+fn build_tag_posts(posts: []post, tt: *tag_table, counts: []u8) [][]*u8 = {
 	const ntags = len(tt.tags);
 	let starts: []size = alloc([0...], ntags + 1)!;
 	let total = 0z;
@@ -377,36 +378,34 @@ fn build_tag_posts(posts: []post, tt: *tag_table) [][]u32 = {
 	for (let t = 0z; t < ntags; t += 1) {
 		cursors[t] = starts[t];
 	};
-	let flat: []u32 = alloc([0...], total)!;
+	let flat: []*u8 = alloc([(null: *u8)...], total)!;
 	for (let i = 0z; i < len(posts); i += 1) {
 		const tags = posts[i].tags;
 		for (let k = 0z; k < len(tags); k += 1) {
 			const t = tags[k]: size;
-			flat[cursors[t]] = i: u32;
+			flat[cursors[t]] = &counts[i];
 			cursors[t] += 1;
 		};
 	};
-	let by_tag: [][]u32 = alloc([], ntags)!;
+	let by_tag: [][]*u8 = alloc([], ntags)!;
 	for (let t = 0z; t < ntags; t += 1) {
 		append(by_tag, flat[starts[t]..starts[t + 1]])!;
 	};
 	return by_tag;
 };
 
-fn top5(posts: []post, by_tag: [][]u32) []u32 = {
+fn top5(posts: []post, by_tag: [][]*u8, counts: []u8) []u32 = {
 	const n = len(posts);
 	let related: []u32 = alloc([0...], n * 5)!;
-	let counts: []u8 = alloc([0...], n)!;
 	let top_score: [5]u8 = [0...];
 	let top_idx: [5]u32 = [0...];
 
 	for (let i = 0z; i < n; i += 1) {
-		bytes::zero(counts);
 		const tags = posts[i].tags;
 		for (let tag .. tags) {
 			const candidates = by_tag[tag: size];
-			for (let c .. candidates) {
-				counts[c: size] += 1;
+			for (let ptr .. candidates) {
+				*ptr += 1;
 			};
 		};
 		counts[i] = 0;
@@ -418,6 +417,7 @@ fn top5(posts: []post, by_tag: [][]u32) []u32 = {
 
 		for (let j = 0z; j < n; j += 1) {
 			const score = counts[j];
+			counts[j] = 0;
 			if (score <= top_score[4]) {
 				continue;
 			};
@@ -551,8 +551,9 @@ export fn main() void = {
 	const posts = parse_posts(buf, &tt);
 
 	const start = time::now(time::clock::MONOTONIC);
-	const by_tag = build_tag_posts(posts, &tt);
-	const related = top5(posts, by_tag);
+	const counts: []u8 = alloc([0...], len(posts))!;
+	const by_tag = build_tag_posts(posts, &tt, counts);
+	const related = top5(posts, by_tag, counts);
 	const elapsed = time::diff(start, time::now(time::clock::MONOTONIC));
 
 	fmt::printfln("Processing time (w/o IO): {:.3}ms",

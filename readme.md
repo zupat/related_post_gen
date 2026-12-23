@@ -85,6 +85,7 @@ docker run -e TEST_NAME=go -it --rm go_databench
 | Goose | 24.05 ms | 334.43 ms | 2.95 s | 3.31 s |
 | F# (JIT) | 24.04 ms | 352.32 ms | 3.06 s | 3.43 s |
 | Java (GraalVM) | 25.00 ms | 356.33 ms | 3.38 s | 3.76 s |
+| Hare | 26.88 ms | 381.67 ms | 3.39 s | 3.80 s |
 | Java (JIT) | 27.50 ms | 370.67 ms | 3.43 s | 3.83 s |
 | F# (AOT) | 26.28 ms | 387.39 ms | 3.44 s | 3.85 s |
 | Haskell | 34.04 ms | 437.22 ms | 3.71 s | 4.18 s |
@@ -95,7 +96,6 @@ docker run -e TEST_NAME=go -it --rm go_databench
 | TypeScript (scriptc) | 40.70 ms | 572.00 ms | 5.04 s | 5.65 s |
 | Numba | 49.71 ms | 619.20 ms | 5.00 s | 5.66 s |
 | MoonBit | 41.52 ms | 587.73 ms | 5.18 s | 5.81 s |
-| Hare | 41.77 ms | 616.67 ms | 5.48 s | 6.14 s |
 | Crystal | 48.53 ms | 670.68 ms | 5.71 s | 6.43 s |
 | Scala Native | 65.80 ms | 751.67 ms | 6.22 s | 7.04 s |
 | Dart VM | 62.50 ms | 554.00 ms | 7.08 s | 7.69 s |
