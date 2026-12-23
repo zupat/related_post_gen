@@ -1,5 +1,5 @@
-# Self-contained image: official Julia 1.13.2 on Debian 12 (bookworm).
-FROM julia:1.13.2-bookworm
+# Self-contained image: official Julia 1.13.5 on Debian 12 (bookworm).
+FROM julia:1.13.5-bookworm
 
 # benchmark harness
 RUN apt-get update && apt-get install -y --no-install-recommends \

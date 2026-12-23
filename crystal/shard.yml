@@ -8,6 +8,6 @@ targets:
     crystal:
         main: src/crystal.cr
 
-crystal: 1.22.0
+crystal: 1.22.3
 
 license: MIT

@@ -1,8 +1,8 @@
-# Self-contained image: official CPython 3.15.0 on Debian 13 (trixie). Serves py,
+# Self-contained image: official CPython 3.15.3 on Debian 13 (trixie). Serves py,
 # numpy, numba and numba_con (previously all used the shared Arch "base" image).
 # numba/numpy/scipy come from python/requirements.txt at run time, as before;
-# numba 0.68.0, numpy 2.5.4 and scipy 1.18.1 all ship cp315 linux wheels.
-FROM python:3.15.0-slim
+# numba 0.68.1, numpy 2.5.5 and scipy 1.18.1 all ship cp315 linux wheels.
+FROM python:3.15.3-slim
 
 # benchmark harness
 RUN apt-get update && apt-get install -y --no-install-recommends \

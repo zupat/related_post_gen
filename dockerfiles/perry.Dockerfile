@@ -1,7 +1,7 @@
-# Self-contained image: Node 26 on Debian 12 + pinned Perry (TypeScript -> native).
+# Self-contained image: Node 26 on Debian 13 + pinned Perry (TypeScript -> native).
 # Perry compiles through SWC + LLVM but links the executable with the system C
 # toolchain, so gcc and the libc headers have to stay in the image.
-FROM node:26.12.0-bookworm-slim
+FROM node:26.15.1-trixie-slim
 
 # benchmark harness (+ build-essential/clang: Perry links with the system C
 # toolchain and its LLVM backend uses clang as the assembler for statepoints)
@@ -10,7 +10,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     rm -rf /var/lib/apt/lists/* && \
     pip3 install --break-system-packages --no-cache-dir faker nanoid
 
-RUN npm install -g @perryts/perry@0.5.1520
+RUN npm install -g @perryts/perry@0.5.1665
 RUN perry --version
 
 #precompile

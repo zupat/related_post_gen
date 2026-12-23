@@ -1,4 +1,4 @@
-# Self-contained image: Debian 12 + the pinned Goose v2026.3 Linux release.
+# Self-contained image: Debian 12 + the pinned Goose v2026.6 Linux release.
 #
 # Goose has no packaged Linux toolchain and building the compiler from source
 # needs CMake 3.27+ (Debian 12 ships 3.25), so the official release archive is
@@ -13,15 +13,15 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     pip3 install --break-system-packages --no-cache-dir faker nanoid
 
 RUN curl -fsSL -o /tmp/goose.tar.gz \
-        https://github.com/aardappel/goose/releases/download/v2026.3/goose-v2026.3-linux-x64.tar.gz && \
+        https://github.com/aardappel/goose/releases/download/v2026.6/goose-v2026.6-linux-x64.tar.gz && \
     tar -xzf /tmp/goose.tar.gz -C /opt && \
-    ln -s /opt/goose-v2026.3-linux-x64/goose /usr/local/bin/goose && \
+    ln -s /opt/goose-v2026.6-linux-x64/goose /usr/local/bin/goose && \
     rm /tmp/goose.tar.gz
 RUN goose version
 
 # The compiler resolves the standard library next to its own binary; pin it
 # explicitly so the symlink on PATH cannot change that.
-ENV GOOSE_STDLIB=/opt/goose-v2026.3-linux-x64/stdlib
+ENV GOOSE_STDLIB=/opt/goose-v2026.6-linux-x64/stdlib
 
 # No #precompile block: this image is added before goose/ exists on the upstream
 # main branch, so a clone-and-run at image-build time would fail.

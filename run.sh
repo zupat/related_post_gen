@@ -498,7 +498,7 @@ run_nax() {
     echo "Running Nax" &&
         cd ./nax &&
         if [ -z "$appendToFile" ]; then # only build on 5k run
-            nature build ./related.n -o ./related
+            nax build ./related.n -o ./related
         fi &&
         run_command "Nax" $runs ./related &&
         check_output "related_posts_nax.json"

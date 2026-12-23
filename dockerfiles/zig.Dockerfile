@@ -2,7 +2,7 @@
 # The sources are kept on the 0.17 std.Io API (the 0.15 std.fs/std.time paths
 # were removed). Replaces the Arch image that was 5.4GB.
 #
-# Zig 0.17.0 ships LLVM 22, whose loop vectorizer no longer vectorizes the
+# Zig 0.17.1 ships LLVM 22, whose loop vectorizer no longer vectorizes the
 # is_top byte reduction (LLVM 20 in 0.15.1 did, and that loop is ~40% of the
 # 60k runtime). zig/main.zig therefore writes the reduction with an explicit
 # @Vector; keep that comment when this pin moves.
@@ -14,7 +14,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     rm -rf /var/lib/apt/lists/* && \
     pip3 install --break-system-packages --no-cache-dir faker nanoid
 
-RUN curl -fsSL https://ziglang.org/download/0.17.0/zig-x86_64-linux-0.17.0.tar.xz -o /tmp/zig.tar.xz && \
+RUN curl -fsSL https://ziglang.org/download/0.17.1/zig-x86_64-linux-0.17.1.tar.xz -o /tmp/zig.tar.xz && \
     mkdir -p /opt/zig && tar -C /opt/zig --strip-components=1 -xf /tmp/zig.tar.xz && rm -f /tmp/zig.tar.xz
 ENV PATH="/opt/zig:$PATH"
 

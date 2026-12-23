@@ -297,7 +297,7 @@ def write_post(mut out: String, post: Post):
 def main() raises:
     var f = open("../posts.json", "r")
     var raw = f.read()
-    f.close()
+    f^.close()
 
     var data = List[UInt8](raw.as_bytes())
     var parser = JsonParser(data^)
@@ -428,4 +428,4 @@ def main() raises:
 
     var wf = open("../related_posts_mojo.json", "w")
     wf.write(out)
-    wf.close()
+    wf^.close()

@@ -32,10 +32,10 @@ def parsePosts(s: String): Vector[Json] = match Json.parse(s) {
 ///
 /// Appends `s` to `sb` as a JSON string literal.
 ///
-def writeString(s: String, sb: StringBuilder[r]): Unit \ r =
+def writeString(s: String, sb: StringBuilder[r]): Unit \ Write[r] =
     StringBuilder.appendString(Json.toCompactString(Json.JString(s)), sb)
 
-def writeStrings(xs: Vector[String], sb: StringBuilder[r]): Unit \ r = {
+def writeStrings(xs: Vector[String], sb: StringBuilder[r]): Unit \ Write[r] = {
     StringBuilder.append('[', sb);
     Vector.forEachWithIndex((i, x) -> {
         if (i > 0) { StringBuilder.append(',', sb) };
@@ -44,7 +44,7 @@ def writeStrings(xs: Vector[String], sb: StringBuilder[r]): Unit \ r = {
     StringBuilder.append(']', sb)
 }
 
-def writePost(i: Int32, ids: Vector[String], titles: Vector[String], tags: Vector[Vector[String]], sb: StringBuilder[r]): Unit \ r = {
+def writePost(i: Int32, ids: Vector[String], titles: Vector[String], tags: Vector[Vector[String]], sb: StringBuilder[r]): Unit \ Write[r] = {
     StringBuilder.appendString("{\"_id\":", sb);
     writeString(Vector.get(i, ids), sb);
     StringBuilder.appendString(",\"title\":", sb);
