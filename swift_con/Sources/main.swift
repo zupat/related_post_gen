@@ -3,7 +3,7 @@ import Foundation
 import Dispatch
 
 // The implementation is the same as in `swift` but with `TreeDictionary` from `swift-collections`
-// and concurrent computation with `DispatchQueue` for each post in a pre-allocated array.
+// and concurrent computation over fixed worker chunks, each reusing one scoped count buffer.
 
 struct Post: Codable {
     let _id: String
@@ -67,42 +67,56 @@ func main() {
 
     let shared = SharedState(posts: posts)
 
+    let workerCount = max(1, ProcessInfo.processInfo.activeProcessorCount)
+    let chunkSize = max(1, (posts.count + workerCount - 1) / workerCount)
     let queue = DispatchQueue(label: "relatedPosts", attributes: .concurrent)
     let group = DispatchGroup()
 
-    for (idx, post) in posts.enumerated() {
+    for worker in 0..<workerCount {
+        let startIdx = worker * chunkSize
+        let endIdx = min(startIdx + chunkSize, posts.count)
+        if startIdx >= endIdx { continue }
+
         queue.async(group: group) {
-            var taggedPostCount = Array(repeating: 0, count: posts.count)
-            for tag in post.tags {
-                if let tagPosts = shared.tagMap[tag] {
-                    for otherPostIdx in tagPosts {
-                        taggedPostCount[otherPostIdx] += 1
+            var taggedPostCount = [UInt8](repeating: 0, count: posts.count)
+            // Reuse one count buffer per worker and clear it with a bulk update.
+            taggedPostCount.withUnsafeMutableBufferPointer { counts in
+                for idx in startIdx..<endIdx {
+                    let post = posts[idx]
+                    counts.update(repeating: 0)
+                    for tag in post.tags {
+                        if let tagPosts = shared.tagMap[tag] {
+                            for otherPostIdx in tagPosts {
+                                counts[otherPostIdx] += 1
+                            }
+                        }
                     }
+
+                    counts[idx] = 0
+
+                    var top5Queue = Array(repeating: (0, 0), count: 5)
+                    var minTags = 0
+
+                    for j in 0..<counts.count {
+                        let count = Int(counts[j])
+                        if count > minTags {
+                            var pos = 4
+                            while pos >= 0 && top5Queue[pos].1 < count {
+                                pos -= 1
+                            }
+                            pos += 1
+                            if pos <= 4 {
+                                top5Queue.insert((j, count), at: pos)
+                                top5Queue.removeLast()
+                                minTags = top5Queue[4].1
+                            }
+                        }
+                    }
+                    let related = top5Queue.map { posts[$0.0] }
+
+                    shared.set(RelatedPosts(_id: post._id, tags: post.tags, related: related), at: idx)
                 }
             }
-
-            taggedPostCount[idx] = 0
-
-            var top5Queue = Array(repeating: (0, 0), count: 5)
-            var minTags = 0
-
-            for (idx, count) in taggedPostCount.enumerated() {
-                if count > minTags {
-                    var pos = 4
-                    while pos >= 0 && top5Queue[pos].1 < count {
-                        pos -= 1
-                    }
-                    pos += 1
-                    if pos <= 4 {
-                        top5Queue.insert((idx, count), at: pos)
-                        top5Queue.removeLast()
-                        minTags = top5Queue[4].1
-                    }
-                }
-            }
-            let related = top5Queue.map { posts[$0.0] }
-
-            shared.set(RelatedPosts(_id: post._id, tags: post.tags, related: related), at: idx)
         }
     }
 

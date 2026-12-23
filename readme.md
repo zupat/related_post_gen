@@ -75,6 +75,7 @@ docker run -e TEST_NAME=go -it --rm go_databench
 | C++ | 14.00 ms | 161.67 ms | 1.37 s | 1.55 s |
 | Zig | 14.20 ms | 168.67 ms | 1.42 s | 1.60 s |
 | Odin | 14.38 ms | 178.97 ms | 1.43 s | 1.62 s |
+| Swift | 18.69 ms | 221.72 ms | 1.87 s | 2.11 s |
 | Go | 16.66 ms | 233.08 ms | 1.96 s | 2.21 s |
 | D | 18.76 ms | 236.75 ms | 1.98 s | 2.24 s |
 | Neat | 21.99 ms | 260.59 ms | 2.16 s | 2.45 s |
@@ -88,7 +89,6 @@ docker run -e TEST_NAME=go -it --rm go_databench
 | Java (JIT) | 27.50 ms | 370.67 ms | 3.43 s | 3.83 s |
 | F# (AOT) | 26.28 ms | 387.39 ms | 3.44 s | 3.85 s |
 | Haskell | 34.04 ms | 437.22 ms | 3.71 s | 4.18 s |
-| Swift | 28.01 ms | 395.84 ms | 3.99 s | 4.41 s |
 | Common Lisp (SBCL) | 36.00 ms | 470.00 ms | 4.11 s | 4.62 s |
 | Julia | 31.63 ms | 497.78 ms | 4.63 s | 5.16 s |
 | Copper | 38.10 ms | 537.67 ms | 4.74 s | 5.32 s |
@@ -138,9 +138,9 @@ docker run -e TEST_NAME=go -it --rm go_databench
 | Zig Concurrent | 5.70 ms | 61.68 ms | 499.79 ms | 567.17 ms |
 | Go Concurrent | 5.02 ms | 68.11 ms | 572.03 ms | 645.16 ms |
 | F# Concurrent | 5.40 ms | 71.00 ms | 603.00 ms | 679.40 ms |
+| Swift Concurrent | 8.39 ms | 91.58 ms | 755.03 ms | 855.00 ms |
 | Julia Concurrent | 8.33 ms | 103.32 ms | 906.07 ms | 1.02 s |
 | F# Concurrent (AOT) | 7.00 ms | 104.67 ms | 911.67 ms | 1.02 s |
-| Swift Concurrent | 10.54 ms | 115.50 ms | 1.02 s | 1.15 s |
 | Nim Concurrent | 8.65 ms | 118.73 ms | 1.04 s | 1.16 s |
 | Java (GraalVM) Concurrent | 10.00 ms | 143.00 ms | 1.18 s | 1.33 s |
 | Java Concurrent (JIT) | 132.90 ms | 249.33 ms | 1.23 s | 1.61 s |

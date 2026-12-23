@@ -1,41 +1,41 @@
 
 Swift Concurrent:
 
-	Processing time (w/o IO): 10.191486ms
-	total: 0.11s memory: 37344k
-	Processing time (w/o IO): 10.681032ms
-	total: 0.10s memory: 37340k
-	Processing time (w/o IO): 10.773747ms
-	total: 0.10s memory: 37232k
-	Processing time (w/o IO): 10.704688ms
-	total: 0.11s memory: 37284k
-	Processing time (w/o IO): 10.650129ms
-	total: 0.11s memory: 37332k
-	Processing time (w/o IO): 10.639268ms
-	total: 0.11s memory: 37388k
-	Processing time (w/o IO): 10.289616ms
-	total: 0.10s memory: 37612k
-	Processing time (w/o IO): 10.59398ms
-	total: 0.10s memory: 36988k
-	Processing time (w/o IO): 10.3221ms
-	total: 0.10s memory: 37420k
-	Processing time (w/o IO): 10.584537ms
-	total: 0.11s memory: 37268k
+	Processing time (w/o IO): 8.323036ms
+	total: 0.10s memory: 36168k
+	Processing time (w/o IO): 8.460229ms
+	total: 0.10s memory: 36320k
+	Processing time (w/o IO): 8.363441ms
+	total: 0.10s memory: 36412k
+	Processing time (w/o IO): 8.379046ms
+	total: 0.10s memory: 36152k
+	Processing time (w/o IO): 8.418374ms
+	total: 0.10s memory: 36164k
+	Processing time (w/o IO): 8.348029ms
+	total: 0.10s memory: 36244k
+	Processing time (w/o IO): 8.453711ms
+	total: 0.10s memory: 36204k
+	Processing time (w/o IO): 8.417112ms
+	total: 0.10s memory: 36132k
+	Processing time (w/o IO): 8.366819ms
+	total: 0.10s memory: 36444k
+	Processing time (w/o IO): 8.381097ms
+	total: 0.10s memory: 36608k
 
 Swift Concurrent:
 
-	Processing time (w/o IO): 115.317814ms
-	total: 0.49s memory: 85384k
-	Processing time (w/o IO): 116.153814ms
-	total: 0.49s memory: 85684k
-	Processing time (w/o IO): 115.021596ms
-	total: 0.49s memory: 85504k
+	Processing time (w/o IO): 91.741143ms
+	total: 0.46s memory: 83440k
+	Processing time (w/o IO): 91.600723ms
+	total: 0.46s memory: 83348k
+	Processing time (w/o IO): 91.392229ms
+	total: 0.46s memory: 83336k
 
 Swift Concurrent:
 
-	Processing time (w/o IO): 1018.489114ms
-	total: 2.16s memory: 215516k
-	Processing time (w/o IO): 1034.186168ms
-	total: 2.19s memory: 216016k
-	Processing time (w/o IO): 1021.753119ms
-	total: 2.17s memory: 215764k
+	Processing time (w/o IO): 755.886545ms
+	total: 1.88s memory: 211128k
+	Processing time (w/o IO): 754.790407ms
+	total: 1.88s memory: 211112k
+	Processing time (w/o IO): 754.42692ms
+	total: 1.88s memory: 210976k
