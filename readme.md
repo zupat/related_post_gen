@@ -69,9 +69,9 @@ docker run -e TEST_NAME=go -it --rm go_databench
 | Language         | Time (5k posts)                       | 20k posts                              | 60k posts                           | Total     |
 | ---------------- | ------------------------------------- | -------------------------------------- | ----------------------------------- | --------- |
 | D (v2) | 13.38 ms | $\textsf{\color{lightgreen}153.50 ms}$ | $\textsf{\color{lightgreen}1.20 s}$ | 1.36 s |
+| Blood | $\textsf{\color{lightgreen}12.68 ms}$ | 161.18 ms | 1.27 s | 1.44 s |
 | c3 | 13.40 ms | 176.00 ms | 1.29 s | 1.48 s |
 | Rust | 13.54 ms | 171.27 ms | 1.40 s | 1.58 s |
-| Blood | $\textsf{\color{lightgreen}13.17 ms}$ | 168.45 ms | 1.42 s | 1.60 s |
 | Zig | 14.20 ms | 168.67 ms | 1.42 s | 1.60 s |
 | Odin | 14.38 ms | 178.97 ms | 1.43 s | 1.62 s |
 | C++ | 14.30 ms | 178.33 ms | 1.46 s | 1.65 s |
@@ -128,12 +128,12 @@ docker run -e TEST_NAME=go -it --rm go_databench
 
 | Language       | Time (5k posts) | 20k posts        | 60k posts        | Total     |
 | -------------- | --------------- | ---------------- | ---------------- | --------- | 
-| Rust Concurrent | $\textsf{\color{lightgreen}4.05 ms}$ | 48.49 ms | 400.64 ms | 453.18 ms |
-| Blood Concurrent | 4.43 ms | 48.31 ms | 401.66 ms | 454.40 ms |
-| D Concurrent | 5.79 ms | 52.34 ms | $\textsf{\color{lightgreen}398.19 ms}$ | 456.32 ms |
+| Blood Concurrent | $\textsf{\color{lightgreen}3.90 ms}$ | $\textsf{\color{lightgreen}39.62 ms}$ | $\textsf{\color{lightgreen}321.34 ms}$ | 364.86 ms |
+| Rust Concurrent | 4.05 ms | 48.49 ms | 400.64 ms | 453.18 ms |
+| D Concurrent | 5.79 ms | 52.34 ms | 398.19 ms | 456.32 ms |
 | C++ Concurrent | 5.00 ms | 61.67 ms | 435.33 ms | 502.00 ms |
 | C# Concurrent (JIT) | 5.47 ms | 60.44 ms | 436.90 ms | 502.81 ms |
-| D Concurrent (v2) | 5.26 ms | $\textsf{\color{lightgreen}47.11 ms}$ | 464.53 ms | 516.90 ms |
+| D Concurrent (v2) | 5.26 ms | 47.11 ms | 464.53 ms | 516.90 ms |
 | C# Concurrent (AOT) | 5.02 ms | 59.98 ms | 470.35 ms | 535.36 ms |
 | Zig Concurrent | 5.70 ms | 61.68 ms | 499.79 ms | 567.17 ms |
 | Go Concurrent | 5.02 ms | 68.11 ms | 572.03 ms | 645.16 ms |

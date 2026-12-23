@@ -97,12 +97,34 @@ priv fn run() -> u8 needs { std.sys.Fs, std.sys.Clock, std.sys.Stdio } {
 
     for i in 0..n {
         for tid in post_tags[i] {
-            for other in tag_posts[tid] {
-                // Wrapping matches Rust's release-mode u8 counters and avoids
-                // a checked-overflow branch in the hottest loop. The guard
-                // above keeps each count <= the source post's tag count.
-                let idx = other.to_u64()
+            // Unroll candidate increments like D v2's wide pointer loop: this
+            // cuts loop overhead and exposes more instruction-level parallelism
+            // in the hottest loop. Wrapping_add keeps u8 increments branch-free.
+            let list: [u32] = tag_posts[tid].view_of()
+            let j: u64 = 0
+            while j + 8u64 <= list.len {
+                let idx0 = list[j + 0u64].to_u64()
+                counts[idx0] = counts[idx0].wrapping_add(1)
+                let idx1 = list[j + 1u64].to_u64()
+                counts[idx1] = counts[idx1].wrapping_add(1)
+                let idx2 = list[j + 2u64].to_u64()
+                counts[idx2] = counts[idx2].wrapping_add(1)
+                let idx3 = list[j + 3u64].to_u64()
+                counts[idx3] = counts[idx3].wrapping_add(1)
+                let idx4 = list[j + 4u64].to_u64()
+                counts[idx4] = counts[idx4].wrapping_add(1)
+                let idx5 = list[j + 5u64].to_u64()
+                counts[idx5] = counts[idx5].wrapping_add(1)
+                let idx6 = list[j + 6u64].to_u64()
+                counts[idx6] = counts[idx6].wrapping_add(1)
+                let idx7 = list[j + 7u64].to_u64()
+                counts[idx7] = counts[idx7].wrapping_add(1)
+                j += 8u64
+            }
+            while j < list.len {
+                let idx = list[j].to_u64()
                 counts[idx] = counts[idx].wrapping_add(1)
+                j += 1u64
             }
         }
 
