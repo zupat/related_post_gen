@@ -113,7 +113,7 @@ Every fragment is **self-contained** (`FROM …` is the first instruction) and i
 the whole Dockerfile by `gen_dockerfile.sh`; the old behaviour (merge into a shared
 `base.Dockerfile`) is only a fallback. All Arch packages are gone.
 
-- `base` is the Dart SDK image + clang/g++ and serves `cpp`, `cpp_con`, `dart`, `dart_aot`.
+- `base` is the Dart SDK image + clang/g++ and serves `c`, `cpp`, `cpp_con`, `dart`, `dart_aot`.
 - Others are official language images (`golang:1.27.5-bookworm`, `rust:1.100.1-bookworm`,
   `julia:1.13.5-bookworm`, `swift:6.4.4-bookworm`, `dotnet/sdk:10.0.405`, `node:26.15.1-bookworm-slim`,
   `crystallang/crystal:1.22.3`, `python:3.15.3-slim`) or `debian:12-slim` + apt/pinned tarball
@@ -378,7 +378,7 @@ dart extract_results.dart results
 
 ## 13. Current state (as of the Debian migration)
 
-- 41 self-contained images, 76 tests, no Arch packages anywhere. `inko` was dropped
+- 41 self-contained images, 77 tests, no Arch packages anywhere. `inko` was dropped
   (never published, no results file, Arch-AUR-only recipe).
 - Heavy images are `swift`, `dotnet`, `java` (GraalVM + sbt), `base` (Dart SDK + clang).
 - Version pins live in the fragments with comments explaining why (zig, odin, nim, v, c3,

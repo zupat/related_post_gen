@@ -6,6 +6,7 @@ declare -A NameToImage=(
     ["go"]="go"
     ["go_con"]="go"
     ["go_ho"]="go"
+    ["c"]="base"
     ["cpp"]="base"
     ["cpp_con"]="base"
     ["rust"]="rust"
