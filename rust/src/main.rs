@@ -1,6 +1,6 @@
-use aligned_vec::avec;
 use hashbrown::HashMap;
 use serde::{Deserialize, Serialize};
+use std::cell::Cell;
 use std::{
     fs::OpenOptions,
     hint,
@@ -36,38 +36,42 @@ fn main() -> io::Result<()> {
 
     let start = Instant::now();
 
-    let mut post_tags_map = HashMap::<&str, Vec<u32>>::with_capacity(128);
+    const CHUNK_SIZE: usize = 64;
+    let padded_len = posts.len().next_multiple_of(CHUNK_SIZE);
+    let tagged_post_count: Vec<Cell<u8>> = (0..padded_len).map(|_| Cell::new(0u8)).collect();
+
+    // Store direct references to each post's count cell (D v2-style pointer
+    // lists) so the hot loop avoids indexing and bounds checks.
+    let mut post_tags_map = HashMap::<&str, Vec<&Cell<u8>>>::with_capacity(128);
     for (post_idx, post) in posts.iter().enumerate() {
         for tag in &post.tags {
             post_tags_map
                 .entry(tag)
                 .or_insert_with(|| Vec::with_capacity(1024))
-                .push(post_idx as u32);
+                .push(&tagged_post_count[post_idx]);
         }
     }
-
-    const CHUNK_SIZE: usize = 64;
-    let mut tagged_post_count = avec![0u8; posts.len().next_multiple_of(CHUNK_SIZE)];
     let related_posts: Vec<_> = posts
         .iter()
         .enumerate()
         .map(|(post_idx, post)| {
             for tag in &post.tags {
-                for other_post_idx in &post_tags_map[tag] {
-                    tagged_post_count[*other_post_idx as usize] += 1;
+                for cell in &post_tags_map[tag] {
+                    cell.set(cell.get() + 1);
                 }
             }
-            tagged_post_count[post_idx] = 0; // don't recommend the same post
+            tagged_post_count[post_idx].set(0); // don't recommend the same post
 
             let mut topk = [(0u8, 0u32); NUM_TOP_ITEMS];
             let mut min_tags = 0u8;
-            for (c, chunk) in tagged_post_count.chunks_mut(CHUNK_SIZE).enumerate() {
+            for (c, chunk) in tagged_post_count.chunks(CHUNK_SIZE).enumerate() {
                 let mut process_chunk = false;
-                for &count in chunk.iter() {
-                    process_chunk |= count > min_tags;
+                for cell in chunk.iter() {
+                    process_chunk |= cell.get() > min_tags;
                 }
                 if process_chunk {
-                    for (j, &count) in chunk.iter().enumerate() {
+                    for (j, cell) in chunk.iter().enumerate() {
+                        let count = cell.get();
                         if count > min_tags {
                             // Insert at end, bubble up
                             topk[NUM_TOP_ITEMS - 1] = (count, (c * CHUNK_SIZE + j) as u32);
@@ -81,7 +85,9 @@ fn main() -> io::Result<()> {
                         }
                     }
                 }
-                chunk.fill(0); // zero while still in L1 cache
+                for cell in chunk.iter() {
+                    cell.set(0);
+                }
             }
 
             RelatedPosts {
