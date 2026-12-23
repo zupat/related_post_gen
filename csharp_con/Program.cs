@@ -59,7 +59,7 @@ static RelatedPosts[] GetRelatedPosts(List<Post> posts)
         Span<byte> taggedPostCount = t_taggedPostCount ??
             (t_taggedPostCount = new byte[((posts.Count + Vector<byte>.Count - 1) / Vector<byte>.Count) * Vector<byte>.Count]);
         Span<Vector<byte>> taggedPostVector = MemoryMarshal.Cast<byte, Vector<byte>>(taggedPostCount);
-        taggedPostCount.Fill(0);
+        // Counts are cleared per vector chunk after scanning, so no separate Fill pass is needed.
 
         // Iterate over all of the tags for the current post.
         foreach (var tag in posts[i].Tags)
@@ -82,7 +82,10 @@ static RelatedPosts[] GetRelatedPosts(List<Post> posts)
         {
             while ((uint)pv < (uint)taggedPostVector.Length
                 && Vector.LessThanOrEqualAll(taggedPostVector[pv], minTags))
+            {
+                taggedPostVector[pv] = Vector<byte>.Zero;
                 pv++;
+            }
 
             if ((uint)pv < (uint)taggedPostVector.Length)
             {
@@ -108,6 +111,7 @@ static RelatedPosts[] GetRelatedPosts(List<Post> posts)
                         }
                     }
                 }
+                taggedPostVector[pv] = Vector<byte>.Zero;
             }
 
             pv++;

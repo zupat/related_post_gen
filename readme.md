@@ -129,12 +129,12 @@ docker run -e TEST_NAME=go -it --rm go_databench
 | Language       | Time (5k posts) | 20k posts        | 60k posts        | Total     |
 | -------------- | --------------- | ---------------- | ---------------- | --------- | 
 | Blood Concurrent | $\textsf{\color{lightgreen}3.90 ms}$ | $\textsf{\color{lightgreen}39.62 ms}$ | $\textsf{\color{lightgreen}321.34 ms}$ | 364.86 ms |
+| C# Concurrent (JIT) | 4.95 ms | 44.82 ms | 362.31 ms | 412.09 ms |
 | Rust Concurrent | 4.05 ms | 48.49 ms | 400.64 ms | 453.18 ms |
+| C# Concurrent (AOT) | 4.56 ms | 48.95 ms | 400.71 ms | 454.21 ms |
 | D Concurrent | 5.79 ms | 52.34 ms | 398.19 ms | 456.32 ms |
 | C++ Concurrent | 5.00 ms | 61.67 ms | 435.33 ms | 502.00 ms |
-| C# Concurrent (JIT) | 5.47 ms | 60.44 ms | 436.90 ms | 502.81 ms |
 | D Concurrent (v2) | 5.26 ms | 47.11 ms | 464.53 ms | 516.90 ms |
-| C# Concurrent (AOT) | 5.02 ms | 59.98 ms | 470.35 ms | 535.36 ms |
 | Zig Concurrent | 5.70 ms | 61.68 ms | 499.79 ms | 567.17 ms |
 | Go Concurrent | 5.02 ms | 68.11 ms | 572.03 ms | 645.16 ms |
 | F# Concurrent | 5.40 ms | 71.00 ms | 603.00 ms | 679.40 ms |
