@@ -46,12 +46,6 @@ func main() {
 	allRelatedPosts := make([]RelatedPosts, postsLen)
 	taggedPostCount := make([]byte, postsLen)
 
-	resetSlice := func() {
-		for i := range taggedPostCount {
-			taggedPostCount[i] = 0
-		}
-	}
-
 	for i := range posts {
 
 		for _, tag := range posts[i].Tags {
@@ -66,6 +60,7 @@ func main() {
 		minTags := byte(0)
 
 		for j, count := range taggedPostCount {
+			taggedPostCount[j] = 0
 			if count > minTags {
 				upperBound := (topN - 2) * 2
 
@@ -96,8 +91,6 @@ func main() {
 			Tags:    &posts[i].Tags,
 			Related: topPosts,
 		}
-
-		resetSlice()
 	}
 
 	fmt.Println("Processing time (w/o IO):", time.Since(start))
