@@ -1,4 +1,4 @@
-# Self-contained image: Debian 12 + Copper 11.1 built from source.
+# Self-contained image: Debian 12 + Copper 11.3 built from source.
 #
 # Copper publishes source only (no Linux binaries). It bootstraps itself from a
 # C file, then uses its own elf64 backend to build the final compiler. The
@@ -14,9 +14,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     pip3 install --break-system-packages --no-cache-dir faker nanoid
 
 RUN curl -fsSL -o /tmp/copper.tar.gz \
-        https://tibleiz.net/download/copper-11.1-src.tar.gz && \
+        https://tibleiz.net/download/copper-11.3-src.tar.gz && \
     tar -xzf /tmp/copper.tar.gz -C /tmp && \
-    cd /tmp/copper-11.1 && \
+    cd /tmp/copper-11.3 && \
     make CC="gcc -std=gnu17" std && \
     make CC="gcc -std=gnu17" boot-elf64 && \
     install -m 755 scripts/copper /usr/local/bin/copper && \
@@ -26,7 +26,7 @@ RUN curl -fsSL -o /tmp/copper.tar.gz \
     cp lib/std/index.co /usr/local/share/copper/include/std/ && \
     install -m 644 build/libcopper-std.a /usr/local/lib/ && \
     ldconfig && \
-    cd / && rm -rf /tmp/copper.tar.gz /tmp/copper-11.1
+    cd / && rm -rf /tmp/copper.tar.gz /tmp/copper-11.3
 RUN copper --help > /dev/null
 
 # No #precompile block: this image is added before copper/ exists on the

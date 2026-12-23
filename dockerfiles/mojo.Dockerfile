@@ -1,6 +1,6 @@
-# Self-contained image: Debian + pinned Mojo 1.2.0 from PyPI.
-# Mojo's syntax and standard library still move quickly; 1.2.0 is the release
-# this implementation was built and verified against.
+# Self-contained image: Debian + pinned Mojo 1.3.0 from PyPI.
+# Mojo's syntax and standard library still move quickly; 1.3.0 is the current
+# release pin for this implementation.
 FROM python:3.12-slim
 
 # benchmark harness (+ gcc/binutils: `mojo build` links the generated object
@@ -9,7 +9,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     git time which curl ca-certificates \
     gcc g++ libc6-dev binutils && \
     rm -rf /var/lib/apt/lists/* && \
-    pip3 install --no-cache-dir faker nanoid mojo==1.2.0
+    pip3 install --no-cache-dir faker nanoid mojo==1.3.0
 RUN mojo --version
 
 # No #precompile block: this image is added before mojo/ exists on the upstream

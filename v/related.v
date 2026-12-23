@@ -1,8 +1,6 @@
-import json
+import json2
 import os
 import time
-
-const top_posts_count = 5
 
 struct Post {
 	id    string   @[json: '_id']
@@ -13,7 +11,7 @@ struct Post {
 struct RelatedPosts {
 	id      string                @[json: '_id']
 	tags    []string
-	related [top_posts_count]Post
+	related [5]Post
 }
 
 struct Ctx {
@@ -38,12 +36,12 @@ fn compute(ctx &Ctx) []RelatedPosts {
 
 		tagged_post_count[i] = 0
 
-		mut top5 := [top_posts_count * 2]int{}
+		mut top5 := [5 * 2]int{}
 		mut min_tags := 0
 
 		for j, count in tagged_post_count {
 			if count > min_tags {
-				mut upper_bound := (top_posts_count - 2) * 2
+				mut upper_bound := (5 - 2) * 2
 
 				mut count_int := int(count)
 				for upper_bound >= 0 && count_int > top5[upper_bound] {
@@ -56,13 +54,13 @@ fn compute(ctx &Ctx) []RelatedPosts {
 				top5[insert_pos] = count_int
 				top5[insert_pos + 1] = j
 
-				min_tags = top5[top_posts_count * 2 - 2]
+				min_tags = top5[5 * 2 - 2]
 			}
 		}
 
-		mut top_posts := [top_posts_count]Post{}
+		mut top_posts := [5]Post{}
 
-		for j := 0; j < top_posts_count; j += 1 {
+		for j := 0; j < 5; j += 1 {
 			index := top5[j * 2 + 1]
 			top_posts[j] = ctx.posts[index]
 		}
@@ -82,7 +80,7 @@ fn main() {
 		eprintln('Failed to read file ${err}')
 		return
 	}
-	posts := json.decode([]Post, json_str) or {
+	posts := json2.decode[[]Post](json_str) or {
 		eprintln('Failed to parse json ${err}')
 		return
 	}
@@ -106,7 +104,7 @@ fn main() {
 
 	println('Processing time (w/o IO): ${end - start}')
 
-	json_str_out := json.encode(all_related_posts)
+	json_str_out := json2.encode(all_related_posts, escape_unicode: true, time_as_unix: true)
 
 	os.write_file('../related_posts_v.json', json_str_out) or {
 		eprintln('Failed to write file ${err}')

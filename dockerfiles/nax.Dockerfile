@@ -14,13 +14,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     pip3 install --break-system-packages --no-cache-dir faker nanoid
 
 RUN curl -fsSL -o /tmp/nature.tar.gz \
-        https://github.com/nature-lang/nature/releases/download/weekly.2026.44/nature-weekly.2026.44-linux-amd64.tar.gz && \
+        https://github.com/nature-lang/nature/releases/download/weekly.2026.52/nax-weekly.2026.52-linux-amd64.tar.gz && \
     tar -xzf /tmp/nature.tar.gz -C /tmp && \
-    mv /tmp/nature /usr/local/nature && \
+    mv /tmp/nax /usr/local/nax && \
     rm -f /tmp/nature.tar.gz
-ENV NATURE_ROOT=/usr/local/nature
-ENV PATH="/usr/local/nature/bin:$PATH"
-RUN nature -v
+ENV NAX_ROOT=/usr/local/nax
+ENV PATH="/usr/local/nax/bin:$PATH"
+RUN nax -v
 
 # No #precompile block: this image is added before nax/ exists on the upstream
 # main branch, so a clone-and-run at image-build time would fail.

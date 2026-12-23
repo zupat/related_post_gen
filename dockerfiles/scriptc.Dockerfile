@@ -1,7 +1,7 @@
 # Self-contained image: Node 26 on Debian 12 + pinned scriptc (TypeScript -> native).
 # scriptc lowers typed TypeScript to C/LLVM IR and links it with clang, so the
 # C toolchain (and libc headers) must stay in the image.
-FROM node:26.12.0-bookworm-slim
+FROM node:26.15.1-bookworm-slim
 
 # benchmark harness (+ clang/lld: scriptc emits C and invokes the system linker)
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -9,7 +9,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     rm -rf /var/lib/apt/lists/* && \
     pip3 install --break-system-packages --no-cache-dir faker nanoid
 
-RUN npm install -g scriptc@0.4.5
+RUN npm install -g scriptc@0.6.0
 RUN scriptc --version
 
 #precompile

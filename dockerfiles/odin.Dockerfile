@@ -12,9 +12,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # releases. odin/related.odin uses the current core:os API (os.read_entire_file
 # takes an allocator and returns ([]byte, os.Error); the old
 # read_entire_file_from_filename bool API was removed) and run.sh builds with
-# -o:aggressive, which dev-2026-10 still accepts (none/minimal/size/speed/
+# -o:aggressive, which dev-2026-12 still accepts (none/minimal/size/speed/
 # aggressive).
-RUN curl -fsSL https://github.com/odin-lang/Odin/releases/download/dev-2026-10/odin-linux-amd64-dev-2026-10.tar.gz -o /tmp/odin.tar.gz && \
+RUN curl -fsSL https://github.com/odin-lang/Odin/releases/download/dev-2026-12/odin-linux-amd64-dev-2026-12.tar.gz -o /tmp/odin.tar.gz && \
     tar -C /opt -xzf /tmp/odin.tar.gz && rm -f /tmp/odin.tar.gz && \
     mv /opt/odin-linux-*/ /opt/odin && \
     ln -sf /opt/odin/odin /usr/local/bin/odin

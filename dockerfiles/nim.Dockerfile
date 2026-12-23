@@ -1,4 +1,4 @@
-# Self-contained image: Debian 12 + pinned Nim 2.2.12 (the code needs 2.x,
+# Self-contained image: Debian 12 + pinned Nim 2.2.16 (the code needs 2.x,
 # which is newer than Debian's 1.6 package).
 FROM debian:12-slim
 
@@ -10,11 +10,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     rm -rf /var/lib/apt/lists/* && \
     pip3 install --break-system-packages --no-cache-dir faker nanoid
 
-RUN wget -q https://nim-lang.org/download/nim-2.2.12-linux_x64.tar.xz -O /tmp/nim.tar.xz && \
+RUN wget -q https://nim-lang.org/download/nim-2.2.16-linux_x64.tar.xz -O /tmp/nim.tar.xz && \
     tar -C /opt -xf /tmp/nim.tar.xz && rm -f /tmp/nim.tar.xz && \
-    ln -sf /opt/nim-2.2.12/bin/nim /usr/local/bin/nim && \
-    ln -sf /opt/nim-2.2.12/bin/nimble /usr/local/bin/nimble
-ENV PATH="/opt/nim-2.2.12/bin:$PATH"
+    ln -sf /opt/nim-2.2.16/bin/nim /usr/local/bin/nim && \
+    ln -sf /opt/nim-2.2.16/bin/nimble /usr/local/bin/nimble
+ENV PATH="/opt/nim-2.2.16/bin:$PATH"
 RUN nim --version | head -1
 
 #precompile (best effort: if the bundled nimble drops dependency paths during

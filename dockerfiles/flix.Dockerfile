@@ -11,9 +11,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     rm -rf /var/lib/apt/lists/* && \
     pip3 install --no-cache-dir faker nanoid
 
-# Pin the compiler: 0.79.0 is the version the implementation is written against.
+# Pin the compiler: 0.82.3 is the latest release this implementation targets.
 RUN curl -fsSL -o /opt/flix.jar \
-        https://github.com/flix/flix/releases/download/v0.79.0/flix.jar && \
+        https://github.com/flix/flix/releases/download/v0.82.3/flix.jar && \
     java -jar /opt/flix.jar --version
 
 # No #precompile block: this image is added before flix/ exists on the upstream

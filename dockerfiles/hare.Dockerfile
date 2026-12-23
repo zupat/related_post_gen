@@ -1,4 +1,4 @@
-# Self-contained image: Debian 12 + Hare 0.26.0.1 built from source.
+# Self-contained image: Debian 12 + Hare 0.26.3 built from source.
 #
 # Hare does not publish binary releases, and Debian has no hare package, so
 # this builds the pinned toolchain: QBE (the compiler backend), harec (the
@@ -22,25 +22,25 @@ RUN curl -fsSL -o /tmp/qbe.tar.gz \
     make install PREFIX=/usr/local && \
     cd / && rm -rf /tmp/qbe.tar.gz /tmp/mirror-qbe-1.3
 
-# harec 0.26.0 is the compiler frontend paired with Hare 0.26.x.
+# harec 0.26.3 is the compiler frontend paired with Hare 0.26.3.
 RUN curl -fsSL -o /tmp/harec.tar.gz \
-        https://git.sr.ht/~sircmpwn/harec/archive/0.26.0.tar.gz && \
+        https://git.sr.ht/~sircmpwn/harec/archive/0.26.3.tar.gz && \
     tar -xzf /tmp/harec.tar.gz -C /tmp && \
-    cd /tmp/harec-0.26.0 && \
+    cd /tmp/harec-0.26.3 && \
     cp configs/linux.mk config.mk && \
     make -j"$(nproc)" && \
     make install && \
-    cd / && rm -rf /tmp/harec.tar.gz /tmp/harec-0.26.0
+    cd / && rm -rf /tmp/harec.tar.gz /tmp/harec-0.26.3
 
-# 0.26.0.1 is the security release for 0.26.0 (CVE-2026-43923).
+# hare 0.26.3 is the build driver and standard library.
 RUN curl -fsSL -o /tmp/hare.tar.gz \
-        https://git.sr.ht/~sircmpwn/hare/archive/0.26.0.1.tar.gz && \
+        https://git.sr.ht/~sircmpwn/hare/archive/0.26.3.tar.gz && \
     tar -xzf /tmp/hare.tar.gz -C /tmp && \
-    cd /tmp/hare-0.26.0.1 && \
+    cd /tmp/hare-0.26.3 && \
     cp configs/linux.mk config.mk && \
     make -j"$(nproc)" && \
     make install && \
-    cd / && rm -rf /tmp/hare.tar.gz /tmp/hare-0.26.0.1
+    cd / && rm -rf /tmp/hare.tar.gz /tmp/hare-0.26.3
 RUN hare version
 
 # No #precompile block: this image is added before hare/ exists on the upstream

@@ -11,7 +11,7 @@ const Score = struct {
 
 // This is an explicit vector reduction because of an upstream LLVM 22
 // regression: Zig 0.15.1 (LLVM 20.1.2) vectorized the byte reduction below into
-// a 32-byte AVX2 `vpminub`/`vpcmpeqb` loop, but Zig 0.17.0 (LLVM 22.1.8) emits
+// a 32-byte AVX2 `vpminub`/`vpcmpeqb` loop, but Zig 0.17.x (LLVM 22.1.8) emits
 // an 8x unrolled scalar `cmpb/setae/or` loop instead (`llvm.loop.isvectorized`
 // is gone from the IR). The scalar loop scans ~1 byte/cycle instead of ~128
 // bytes/iteration, which made the 60k run ~40% slower (1.61s -> 2.27s on a b3-8

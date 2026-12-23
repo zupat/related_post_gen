@@ -1,4 +1,4 @@
-# Self-contained image: Debian 12 + gfortran + pinned json-fortran 9.3.1.
+# Self-contained image: Debian 12 + gfortran + pinned json-fortran 10.2.0.
 # json-fortran is built once here; run.sh only compiles the benchmark source
 # against the installed static library.
 FROM debian:12-slim
@@ -10,7 +10,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     rm -rf /var/lib/apt/lists/* && \
     pip3 install --break-system-packages --no-cache-dir faker nanoid
 
-RUN git clone --depth 1 --branch 9.3.1 https://github.com/jacobwilliams/json-fortran.git /tmp/json-fortran && \
+RUN git clone --depth 1 --branch 10.2.0 https://github.com/jacobwilliams/json-fortran.git /tmp/json-fortran && \
     cmake -S /tmp/json-fortran -B /tmp/json-fortran/build \
         -DCMAKE_BUILD_TYPE=Release \
         -DCMAKE_INSTALL_PREFIX=/usr/local \

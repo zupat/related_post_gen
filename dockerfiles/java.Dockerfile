@@ -24,11 +24,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     rm -rf /var/lib/apt/lists/*
 
 RUN curl -s "https://get.sdkman.io" | bash
-RUN bash -c "source /root/.sdkman/bin/sdkman-init.sh && sdk install java 25.4.4+1-graal && sdk install sbt"
+RUN bash -c "source /root/.sdkman/bin/sdkman-init.sh && sdk install java 25.6.5.1-graal && sdk install sbt"
 
-ENV GRAALVM_HOME=/root/.sdkman/candidates/java/25.4.4+1-graal
-ENV JAVA_HOME=/root/.sdkman/candidates/java/25.4.4+1-graal
-ENV PATH="/root/.sdkman/candidates/java/25.4.4+1-graal/bin:/root/.sdkman/candidates/sbt/current/bin:$PATH"
+ENV GRAALVM_HOME=/root/.sdkman/candidates/java/25.6.5.1-graal
+ENV JAVA_HOME=/root/.sdkman/candidates/java/25.6.5.1-graal
+ENV PATH="/root/.sdkman/candidates/java/25.6.5.1-graal/bin:/root/.sdkman/candidates/sbt/current/bin:$PATH"
 
 RUN java -version
 
