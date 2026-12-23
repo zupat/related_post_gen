@@ -106,3 +106,5 @@ goose/related
 # Blood
 blood/related
 blood/.blood/
+blood_con/related
+blood_con/.blood/

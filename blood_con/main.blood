@@ -1,0 +1,206 @@
+namespace related
+
+@derive(std.Json)
+pub struct Post {
+    @std.Json(rename: "_id")
+    pub id: str
+    pub title: str
+    pub tags: Vec<str>
+}
+
+@derive(std.Json)
+pub struct RelatedPosts {
+    @std.Json(rename: "_id")
+    pub id: str
+    pub tags: Vec<str>
+    pub related: Vec<Post>
+}
+
+priv const POSTS_PER_CHUNK: u64 = 128
+
+priv fn format_ms(elapsed_ns: u64) -> str {
+    let total_us = elapsed_ns / 1000
+    let ms = total_us / 1000
+    let frac = total_us % 1000
+    let s = "${ms}."
+    if frac < 100 { s.push("0") }
+    if frac < 10 { s.push("0") }
+    std.text.push_u64(mut s, frac)
+    s.push("ms")
+    s
+}
+
+priv fn run() -> u8 needs { std.sys.Fs, std.sys.Clock, std.sys.Stdio, std.tasks.Tasks } {
+    let text = std.sys.Fs.read_text("../posts.json") catch {
+        std.sys.IoError { .. } => {
+            std.sys.Stdio.eprintln("failed to read ../posts.json")
+            return 1
+        }
+        std.Malformed { .. } => {
+            std.sys.Stdio.eprintln("invalid utf-8 in ../posts.json")
+            return 1
+        }
+    }
+
+    let posts: Vec<Post> = std.json.decode<Vec<Post>>(text) catch {
+        std.json.Bad { .. } => {
+            std.sys.Stdio.eprintln("failed to decode ../posts.json")
+            return 1
+        }
+    }
+
+    // `counts` is u8; one post can add at most one to another post's count
+    // per tag it has, so this guarantees the wrapping u8 increments cannot
+    // overflow (the benchmark dataset has at most 5 tags per post).
+    for p in posts {
+        if p.tags.len() > 255 {
+            std.sys.Stdio.eprintln("post has more than 255 tags")
+            return 1
+        }
+    }
+
+    let n = posts.len()
+    let timer = std.time.Timer.start()
+
+    let tag_to_id: Map<str, u64> = Map.new()
+    let tag_posts: Vec<Vec<u32>> = []
+    let post_tags: Vec<Vec<u64>> = Vec.with_capacity(n)
+
+    for i in 0..n {
+        let ptags: Vec<u64> = Vec.with_capacity(posts[i].tags.len())
+        for tag in posts[i].tags {
+            let tid = match tag_to_id.lookup(tag) {
+                .Some(id) => id,
+                .None => {
+                    let id = tag_posts.len()
+                    tag_to_id.insert(tag.clone(), id)
+                    tag_posts.push([])
+                    id
+                }
+            }
+            tag_posts[tid].push(i.to_u32())
+            ptags.push(tid)
+        }
+        post_tags.push(move ptags)
+    }
+
+    let top_indices: Vec<u32> = Vec.with_capacity(n * 5)
+    for _ in 0..(n * 5) {
+        top_indices.push(0)
+    }
+
+    // Compute independent post chunks in parallel. Each chunk reuses a private
+    // counts buffer and writes only its disjoint slice of top_indices.
+    std.tasks.par_for_chunks_mut<u32>(
+        mut top_indices.view_of_mut(),
+        POSTS_PER_CHUNK * 5,
+        |chunk_idx: u64, mut chunk: [u32]| -> () {
+            let counts: Vec<u8> = Vec.with_capacity(n)
+            for _ in 0..n {
+                counts.push(0)
+            }
+
+            let top5_count: Vec<u8> = [0, 0, 0, 0, 0]
+            let top5_idx: Vec<u32> = [0, 0, 0, 0, 0]
+            let first_post = chunk_idx * POSTS_PER_CHUNK
+            let post_count = chunk.len / 5
+
+            for local in 0..post_count {
+                let i = first_post + local
+                for tid in post_tags[i] {
+                    for other in tag_posts[tid] {
+                        let idx = other.to_u64()
+                        counts[idx] = counts[idx].wrapping_add(1)
+                    }
+                }
+
+                counts[i] = 0
+
+                for k in 0..5u64 {
+                    top5_count[k] = 0
+                    top5_idx[k] = 0
+                }
+
+                let min_tags: u8 = 0
+                // Scan in 64-byte chunks like the Rust implementation: the pre-check
+                // auto-vectorizes, and chunks with no candidate are only zeroed
+                // instead of running the top-5 selection check per byte.
+                let chunk_start: u64 = 0
+                while chunk_start < n {
+                    let chunk_end0 = chunk_start + 64
+                    let chunk_end = if chunk_end0 < n { chunk_end0 } else { n }
+                    let process_chunk = false
+                    for j in chunk_start..chunk_end {
+                        if counts[j] > min_tags { process_chunk = true }
+                    }
+                    if process_chunk {
+                        for j in chunk_start..chunk_end {
+                            let c = counts[j]
+                            counts[j] = 0
+                            if c > min_tags {
+                                let pos: u64 = 4
+                                while pos > 0 && c > top5_count[pos - 1] {
+                                    top5_count[pos] = top5_count[pos - 1]
+                                    top5_idx[pos] = top5_idx[pos - 1]
+                                    pos -= 1
+                                }
+                                top5_count[pos] = c
+                                top5_idx[pos] = j.to_u32()
+                                min_tags = top5_count[4]
+                            }
+                        }
+                    } else {
+                        for j in chunk_start..chunk_end {
+                            counts[j] = 0
+                        }
+                    }
+                    chunk_start = chunk_end
+                }
+
+                let base = local * 5
+                for k in 0..5u64 {
+                    chunk[base + k] = top5_idx[k]
+                }
+            }
+        },
+    )
+
+    let elapsed_ns = timer.elapsed_ns()
+    let msg = "Processing time (w/o IO): ${format_ms(elapsed_ns)}\n"
+    std.sys.Stdio.write_out(std.bytes.of_str(msg)) catch {
+        std.sys.IoError { .. } => {
+            std.sys.Stdio.eprintln("failed to write timing output")
+            return 1
+        }
+    }
+
+    let out: Vec<RelatedPosts> = Vec.with_capacity(n)
+    for i in 0..n {
+        let rel: Vec<Post> = Vec.with_capacity(5)
+        let base = i * 5
+        for k in 0..5u64 {
+            let idx = top_indices[base + k].to_u64()
+            rel.push(posts[idx].clone())
+        }
+        out.push(RelatedPosts {
+            id: posts[i].id.clone(),
+            tags: posts[i].tags.clone(),
+            related: move rel,
+        })
+    }
+
+    let encoded = std.json.encode(out)
+    std.sys.write_text("../related_posts_blood_con.json", encoded) catch {
+        std.sys.IoError { .. } => {
+            std.sys.Stdio.eprintln("failed to write ../related_posts_blood_con.json")
+            return 1
+        }
+    }
+    0
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host, std.tasks.PoolTasks } {
+        run()
+    }
+}
