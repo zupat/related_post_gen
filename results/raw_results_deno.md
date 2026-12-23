@@ -1,41 +1,41 @@
 
 JS (Deno):
 
-	Processing time (w/o IO): 112ms
-	total: 0.23s memory: 59468k
-	Processing time (w/o IO): 92ms
-	total: 0.12s memory: 59668k
-	Processing time (w/o IO): 91ms
-	total: 0.12s memory: 60260k
-	Processing time (w/o IO): 94ms
-	total: 0.12s memory: 59500k
+	Processing time (w/o IO): 108ms
+	total: 0.22s memory: 61680k
 	Processing time (w/o IO): 93ms
-	total: 0.12s memory: 59808k
-	Processing time (w/o IO): 97ms
-	total: 0.13s memory: 60108k
-	Processing time (w/o IO): 93ms
-	total: 0.12s memory: 58312k
+	total: 0.12s memory: 60948k
 	Processing time (w/o IO): 87ms
-	total: 0.12s memory: 59976k
-	Processing time (w/o IO): 91ms
-	total: 0.12s memory: 60144k
-	Processing time (w/o IO): 89ms
-	total: 0.12s memory: 60116k
+	total: 0.12s memory: 61108k
+	Processing time (w/o IO): 87ms
+	total: 0.12s memory: 60216k
+	Processing time (w/o IO): 106ms
+	total: 0.14s memory: 61332k
+	Processing time (w/o IO): 96ms
+	total: 0.13s memory: 60952k
+	Processing time (w/o IO): 88ms
+	total: 0.12s memory: 60164k
+	Processing time (w/o IO): 93ms
+	total: 0.12s memory: 61012k
+	Processing time (w/o IO): 85ms
+	total: 0.11s memory: 61404k
+	Processing time (w/o IO): 88ms
+	total: 0.12s memory: 60876k
 
 JS (Deno):
 
-	Processing time (w/o IO): 1183ms
-	total: 1.26s memory: 114976k
-	Processing time (w/o IO): 1140ms
-	total: 1.22s memory: 114596k
-	Processing time (w/o IO): 1219ms
-	total: 1.30s memory: 110388k
+	Processing time (w/o IO): 1112ms
+	total: 1.19s memory: 115284k
+	Processing time (w/o IO): 1192ms
+	total: 1.27s memory: 115212k
+	Processing time (w/o IO): 1193ms
+	total: 1.27s memory: 115136k
 
 JS (Deno):
 
-	Processing time (w/o IO): 10516ms
-	total: 10.79s memory: 258852k
-	Processing time (w/o IO): 10653ms
-	total: 10.92s memory: 259268k
-	Processing time (w/o IO): 10546ms
-	total: 10.81s memory: 258776k
+	Processing time (w/o IO): 10008ms
+	total: 10.25s memory: 260644k
+	Processing time (w/o IO): 10822ms
+	total: 11.07s memory: 260868k
+	Processing time (w/o IO): 10160ms
+	total: 10.42s memory: 261248k

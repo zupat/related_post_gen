@@ -1,37 +1,37 @@
 
 Numba:
 
-	Processing time (w/o IO): 48.7ms
-	total: 2.56s memory: 242032k
-	Processing time (w/o IO): 49.1ms
-	total: 2.45s memory: 241052k
-	Processing time (w/o IO): 48.9ms
-	total: 2.46s memory: 243268k
-	Processing time (w/o IO): 49.0ms
-	total: 2.46s memory: 241648k
-	Processing time (w/o IO): 49.0ms
-	total: 2.44s memory: 241240k
-	Processing time (w/o IO): 48.8ms
-	total: 2.46s memory: 242176k
-	Processing time (w/o IO): 48.9ms
-	total: 2.46s memory: 242212k
-	Processing time (w/o IO): 48.7ms
-	total: 2.45s memory: 241116k
-	Processing time (w/o IO): 48.7ms
-	total: 2.46s memory: 243604k
-	Processing time (w/o IO): 49.3ms
-	total: 2.45s memory: 240592k
+	Processing time (w/o IO): 49.6ms
+	total: 2.56s memory: 241352k
+	Processing time (w/o IO): 49.6ms
+	total: 2.49s memory: 242528k
+	Processing time (w/o IO): 50.0ms
+	total: 2.49s memory: 241816k
+	Processing time (w/o IO): 49.9ms
+	total: 2.49s memory: 241840k
+	Processing time (w/o IO): 49.6ms
+	total: 2.49s memory: 240456k
+	Processing time (w/o IO): 49.5ms
+	total: 2.51s memory: 242280k
+	Processing time (w/o IO): 50.4ms
+	total: 2.51s memory: 242268k
+	Processing time (w/o IO): 49.4ms
+	total: 2.48s memory: 241216k
+	Processing time (w/o IO): 49.6ms
+	total: 2.48s memory: 240744k
+	Processing time (w/o IO): 49.5ms
+	total: 2.51s memory: 240724k
 
 Numba:
 
-	Processing time (w/o IO): 570.5ms
-	total: 3.07s memory: 280000k
-	Processing time (w/o IO): 582.4ms
-	total: 3.09s memory: 281384k
+	Processing time (w/o IO): 643.3ms
+	total: 3.19s memory: 281336k
+	Processing time (w/o IO): 595.1ms
+	total: 3.15s memory: 280212k
 
 Numba:
 
-	Processing time (w/o IO): 4.609s
-	total: 7.44s memory: 390604k
-	Processing time (w/o IO): 4.496s
-	total: 7.31s memory: 389700k
+	Processing time (w/o IO): 5.006s
+	total: 7.86s memory: 383988k
+	Processing time (w/o IO): 4.985s
+	total: 7.85s memory: 382876k

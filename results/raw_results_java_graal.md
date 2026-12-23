@@ -1,41 +1,41 @@
 
 Java (GraalVM):
 
-	Processing time (w/o IO): 23 ms
-	total: 0.07s memory: 14276k
-	Processing time (w/o IO): 24 ms
-	total: 0.07s memory: 14276k
-	Processing time (w/o IO): 24 ms
-	total: 0.07s memory: 14276k
-	Processing time (w/o IO): 24 ms
-	total: 0.07s memory: 14344k
-	Processing time (w/o IO): 24 ms
-	total: 0.07s memory: 14320k
-	Processing time (w/o IO): 24 ms
-	total: 0.07s memory: 14272k
-	Processing time (w/o IO): 24 ms
-	total: 0.07s memory: 14372k
-	Processing time (w/o IO): 24 ms
-	total: 0.07s memory: 14344k
-	Processing time (w/o IO): 24 ms
+	Processing time (w/o IO): 25 ms
+	total: 0.07s memory: 14408k
+	Processing time (w/o IO): 25 ms
+	total: 0.07s memory: 14308k
+	Processing time (w/o IO): 25 ms
+	total: 0.07s memory: 14336k
+	Processing time (w/o IO): 25 ms
 	total: 0.07s memory: 14284k
-	Processing time (w/o IO): 24 ms
-	total: 0.07s memory: 14300k
+	Processing time (w/o IO): 25 ms
+	total: 0.07s memory: 14284k
+	Processing time (w/o IO): 25 ms
+	total: 0.07s memory: 14248k
+	Processing time (w/o IO): 25 ms
+	total: 0.07s memory: 14400k
+	Processing time (w/o IO): 25 ms
+	total: 0.07s memory: 14296k
+	Processing time (w/o IO): 25 ms
+	total: 0.07s memory: 14408k
+	Processing time (w/o IO): 25 ms
+	total: 0.07s memory: 14296k
 
 Java (GraalVM):
 
+	Processing time (w/o IO): 356 ms
+	total: 0.79s memory: 27096k
 	Processing time (w/o IO): 357 ms
-	total: 0.79s memory: 27152k
-	Processing time (w/o IO): 355 ms
-	total: 0.79s memory: 27076k
-	Processing time (w/o IO): 360 ms
-	total: 0.80s memory: 26964k
+	total: 0.79s memory: 27272k
+	Processing time (w/o IO): 356 ms
+	total: 0.79s memory: 27148k
 
 Java (GraalVM):
 
-	Processing time (w/o IO): 3345 ms
-	total: 7.00s memory: 80020k
-	Processing time (w/o IO): 3389 ms
-	total: 7.05s memory: 79872k
-	Processing time (w/o IO): 3361 ms
-	total: 7.03s memory: 79816k
+	Processing time (w/o IO): 3312 ms
+	total: 7.03s memory: 79912k
+	Processing time (w/o IO): 3407 ms
+	total: 7.08s memory: 80008k
+	Processing time (w/o IO): 3406 ms
+	total: 7.12s memory: 80004k

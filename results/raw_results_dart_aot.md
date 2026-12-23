@@ -1,41 +1,41 @@
 
 Dart AOT:
 
-	Processing time (w/o IO): 70ms
-	total: 0.14s memory: 39640k
-	Processing time (w/o IO): 70ms
-	total: 0.14s memory: 39432k
-	Processing time (w/o IO): 70ms
-	total: 0.14s memory: 39444k
-	Processing time (w/o IO): 72ms
-	total: 0.14s memory: 39000k
-	Processing time (w/o IO): 70ms
-	total: 0.14s memory: 39588k
-	Processing time (w/o IO): 72ms
-	total: 0.14s memory: 39276k
-	Processing time (w/o IO): 70ms
-	total: 0.14s memory: 39576k
-	Processing time (w/o IO): 71ms
-	total: 0.14s memory: 39560k
-	Processing time (w/o IO): 70ms
-	total: 0.14s memory: 39360k
-	Processing time (w/o IO): 72ms
-	total: 0.14s memory: 39352k
+	Processing time (w/o IO): 62ms
+	total: 0.13s memory: 39476k
+	Processing time (w/o IO): 62ms
+	total: 0.13s memory: 39292k
+	Processing time (w/o IO): 60ms
+	total: 0.13s memory: 39328k
+	Processing time (w/o IO): 60ms
+	total: 0.13s memory: 39404k
+	Processing time (w/o IO): 60ms
+	total: 0.13s memory: 39396k
+	Processing time (w/o IO): 61ms
+	total: 0.13s memory: 39684k
+	Processing time (w/o IO): 60ms
+	total: 0.13s memory: 39604k
+	Processing time (w/o IO): 62ms
+	total: 0.13s memory: 39320k
+	Processing time (w/o IO): 61ms
+	total: 0.13s memory: 39408k
+	Processing time (w/o IO): 60ms
+	total: 0.13s memory: 39676k
 
 Dart AOT:
 
-	Processing time (w/o IO): 1048ms
-	total: 1.31s memory: 110348k
-	Processing time (w/o IO): 1048ms
-	total: 1.31s memory: 110212k
-	Processing time (w/o IO): 1048ms
-	total: 1.32s memory: 110520k
+	Processing time (w/o IO): 899ms
+	total: 1.17s memory: 110292k
+	Processing time (w/o IO): 898ms
+	total: 1.17s memory: 110088k
+	Processing time (w/o IO): 897ms
+	total: 1.17s memory: 110200k
 
 Dart AOT:
 
-	Processing time (w/o IO): 9245ms
-	total: 10.10s memory: 185664k
-	Processing time (w/o IO): 9310ms
-	total: 10.17s memory: 185160k
-	Processing time (w/o IO): 9292ms
-	total: 10.16s memory: 185272k
+	Processing time (w/o IO): 7984ms
+	total: 8.85s memory: 181360k
+	Processing time (w/o IO): 7959ms
+	total: 8.83s memory: 180044k
+	Processing time (w/o IO): 7972ms
+	total: 8.83s memory: 180336k

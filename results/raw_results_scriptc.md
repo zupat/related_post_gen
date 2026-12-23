@@ -1,41 +1,41 @@
 
 TypeScript (scriptc):
 
-	Processing time (w/o IO): 49ms
-	total: 0.05s memory: 9888k
-	Processing time (w/o IO): 50ms
-	total: 0.05s memory: 9880k
-	Processing time (w/o IO): 51ms
-	total: 0.05s memory: 9888k
-	Processing time (w/o IO): 51ms
-	total: 0.05s memory: 9864k
-	Processing time (w/o IO): 50ms
-	total: 0.05s memory: 9844k
-	Processing time (w/o IO): 51ms
-	total: 0.05s memory: 9916k
-	Processing time (w/o IO): 51ms
-	total: 0.05s memory: 9936k
-	Processing time (w/o IO): 52ms
-	total: 0.05s memory: 9784k
-	Processing time (w/o IO): 51ms
-	total: 0.05s memory: 9812k
-	Processing time (w/o IO): 51ms
-	total: 0.05s memory: 9816k
+	Processing time (w/o IO): 40ms
+	total: 0.04s memory: 9780k
+	Processing time (w/o IO): 41ms
+	total: 0.05s memory: 9724k
+	Processing time (w/o IO): 41ms
+	total: 0.04s memory: 9660k
+	Processing time (w/o IO): 41ms
+	total: 0.05s memory: 9628k
+	Processing time (w/o IO): 40ms
+	total: 0.04s memory: 9668k
+	Processing time (w/o IO): 41ms
+	total: 0.04s memory: 9612k
+	Processing time (w/o IO): 42ms
+	total: 0.05s memory: 9540k
+	Processing time (w/o IO): 41ms
+	total: 0.05s memory: 9648k
+	Processing time (w/o IO): 40ms
+	total: 0.04s memory: 9612k
+	Processing time (w/o IO): 40ms
+	total: 0.04s memory: 9804k
 
 TypeScript (scriptc):
 
-	Processing time (w/o IO): 722ms
-	total: 0.75s memory: 30228k
-	Processing time (w/o IO): 730ms
-	total: 0.76s memory: 30252k
-	Processing time (w/o IO): 725ms
-	total: 0.75s memory: 30360k
+	Processing time (w/o IO): 569ms
+	total: 0.59s memory: 27544k
+	Processing time (w/o IO): 575ms
+	total: 0.60s memory: 27576k
+	Processing time (w/o IO): 572ms
+	total: 0.60s memory: 27488k
 
 TypeScript (scriptc):
 
-	Processing time (w/o IO): 6410ms
-	total: 6.51s memory: 87220k
-	Processing time (w/o IO): 6397ms
-	total: 6.50s memory: 87144k
-	Processing time (w/o IO): 6506ms
-	total: 6.61s memory: 87132k
+	Processing time (w/o IO): 5040ms
+	total: 5.16s memory: 82916k
+	Processing time (w/o IO): 5040ms
+	total: 5.16s memory: 82928k
+	Processing time (w/o IO): 5043ms
+	total: 5.16s memory: 82768k

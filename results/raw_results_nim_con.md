@@ -1,41 +1,41 @@
 
 Nim Concurrent:
 
-	Processing time (w/o IO): 8.653ms
-	total: 0.02s memory: 16008k
-	Processing time (w/o IO): 8.373ms
-	total: 0.02s memory: 16244k
-	Processing time (w/o IO): 8.578ms
-	total: 0.02s memory: 16092k
-	Processing time (w/o IO): 8.528ms
-	total: 0.02s memory: 16020k
-	Processing time (w/o IO): 8.607ms
-	total: 0.02s memory: 16076k
+	Processing time (w/o IO): 8.606ms
+	total: 0.02s memory: 16176k
+	Processing time (w/o IO): 8.545ms
+	total: 0.02s memory: 15916k
+	Processing time (w/o IO): 8.938ms
+	total: 0.02s memory: 16068k
+	Processing time (w/o IO): 8.834ms
+	total: 0.02s memory: 15976k
 	Processing time (w/o IO): 8.841ms
-	total: 0.02s memory: 16092k
-	Processing time (w/o IO): 8.467ms
-	total: 0.02s memory: 16128k
-	Processing time (w/o IO): 9.298ms
-	total: 0.02s memory: 16196k
-	Processing time (w/o IO): 9.159ms
-	total: 0.02s memory: 16192k
-	Processing time (w/o IO): 8.622ms
-	total: 0.02s memory: 16160k
+	total: 0.02s memory: 16228k
+	Processing time (w/o IO): 8.636ms
+	total: 0.02s memory: 15976k
+	Processing time (w/o IO): 8.618ms
+	total: 0.02s memory: 16116k
+	Processing time (w/o IO): 8.376ms
+	total: 0.02s memory: 15976k
+	Processing time (w/o IO): 8.565ms
+	total: 0.02s memory: 16312k
+	Processing time (w/o IO): 8.5ms
+	total: 0.02s memory: 16068k
 
 Nim Concurrent:
 
-	Processing time (w/o IO): 118.674ms
-	total: 0.18s memory: 45080k
-	Processing time (w/o IO): 118.695ms
-	total: 0.18s memory: 53844k
-	Processing time (w/o IO): 119.004ms
-	total: 0.18s memory: 45216k
+	Processing time (w/o IO): 118.661ms
+	total: 0.18s memory: 44620k
+	Processing time (w/o IO): 118.701ms
+	total: 0.18s memory: 53452k
+	Processing time (w/o IO): 118.828ms
+	total: 0.18s memory: 44620k
 
 Nim Concurrent:
 
-	Processing time (w/o IO): 1039.467ms
-	total: 1.26s memory: 163324k
-	Processing time (w/o IO): 1039.239ms
-	total: 1.26s memory: 163292k
-	Processing time (w/o IO): 1039.772ms
-	total: 1.26s memory: 163212k
+	Processing time (w/o IO): 1037.771ms
+	total: 1.27s memory: 169700k
+	Processing time (w/o IO): 1037.437ms
+	total: 1.27s memory: 169572k
+	Processing time (w/o IO): 1037.364ms
+	total: 1.27s memory: 169700k

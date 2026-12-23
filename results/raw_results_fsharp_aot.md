@@ -1,41 +1,41 @@
 
 F# (AOT):
 
-	Processing time (w/o IO): 27.8188ms
-	total: 0.49s memory: 86272k
-	Processing time (w/o IO): 27.8731ms
-	total: 0.48s memory: 86152k
-	Processing time (w/o IO): 28.7677ms
-	total: 0.48s memory: 85972k
-	Processing time (w/o IO): 28.0358ms
-	total: 0.49s memory: 86064k
-	Processing time (w/o IO): 27.9032ms
-	total: 0.49s memory: 84288k
-	Processing time (w/o IO): 27.7697ms
-	total: 0.51s memory: 86184k
-	Processing time (w/o IO): 27.7058ms
-	total: 0.48s memory: 86524k
-	Processing time (w/o IO): 27.7979ms
-	total: 0.48s memory: 86192k
-	Processing time (w/o IO): 27.953ms
-	total: 0.49s memory: 85588k
-	Processing time (w/o IO): 27.6314ms
-	total: 0.49s memory: 86104k
+	Processing time (w/o IO): 26.018ms
+	total: 0.46s memory: 83784k
+	Processing time (w/o IO): 26.9408ms
+	total: 0.47s memory: 85500k
+	Processing time (w/o IO): 26.2904ms
+	total: 0.46s memory: 85752k
+	Processing time (w/o IO): 26.2104ms
+	total: 0.46s memory: 83644k
+	Processing time (w/o IO): 26.5257ms
+	total: 0.46s memory: 84060k
+	Processing time (w/o IO): 26.0336ms
+	total: 0.46s memory: 85716k
+	Processing time (w/o IO): 26.1832ms
+	total: 0.46s memory: 85596k
+	Processing time (w/o IO): 26.0971ms
+	total: 0.46s memory: 83788k
+	Processing time (w/o IO): 26.3313ms
+	total: 0.46s memory: 85496k
+	Processing time (w/o IO): 26.1287ms
+	total: 0.46s memory: 85628k
 
 F# (AOT):
 
-	Processing time (w/o IO): 412.4448ms
-	total: 2.55s memory: 259296k
-	Processing time (w/o IO): 414.4252ms
-	total: 2.65s memory: 296052k
-	Processing time (w/o IO): 414.755ms
-	total: 2.77s memory: 232536k
+	Processing time (w/o IO): 387.9653ms
+	total: 2.40s memory: 282652k
+	Processing time (w/o IO): 386.9036ms
+	total: 2.41s memory: 288700k
+	Processing time (w/o IO): 387.3002ms
+	total: 2.40s memory: 286872k
 
 F# (AOT):
 
-	Processing time (w/o IO): 3777.3445ms
-	total: 13.10s memory: 642284k
-	Processing time (w/o IO): 3846.5408ms
-	total: 13.26s memory: 656784k
-	Processing time (w/o IO): 3757.7658ms
-	total: 13.17s memory: 735668k
+	Processing time (w/o IO): 3436.136ms
+	total: 11.58s memory: 700848k
+	Processing time (w/o IO): 3448.0407ms
+	total: 11.62s memory: 683744k
+	Processing time (w/o IO): 3431.7019ms
+	total: 11.54s memory: 686844k

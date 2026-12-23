@@ -2,40 +2,40 @@
 Java (GraalVM) Concurrent:
 
 	Processing time (w/o IO): 10 ms
-	total: 0.03s memory: 14268k
+	total: 0.03s memory: 14060k
 	Processing time (w/o IO): 10 ms
-	total: 0.03s memory: 14280k
+	total: 0.03s memory: 13992k
 	Processing time (w/o IO): 10 ms
-	total: 0.03s memory: 14208k
+	total: 0.03s memory: 14012k
 	Processing time (w/o IO): 10 ms
-	total: 0.03s memory: 14252k
+	total: 0.03s memory: 14136k
 	Processing time (w/o IO): 10 ms
-	total: 0.03s memory: 14124k
-	Processing time (w/o IO): 12 ms
-	total: 0.03s memory: 14308k
+	total: 0.03s memory: 14012k
 	Processing time (w/o IO): 10 ms
-	total: 0.03s memory: 14168k
+	total: 0.03s memory: 14012k
 	Processing time (w/o IO): 10 ms
-	total: 0.03s memory: 14256k
+	total: 0.03s memory: 14024k
 	Processing time (w/o IO): 10 ms
-	total: 0.03s memory: 14224k
+	total: 0.03s memory: 14128k
 	Processing time (w/o IO): 10 ms
-	total: 0.03s memory: 14212k
+	total: 0.03s memory: 13884k
+	Processing time (w/o IO): 10 ms
+	total: 0.03s memory: 14100k
 
 Java (GraalVM) Concurrent:
 
-	Processing time (w/o IO): 145 ms
-	total: 0.21s memory: 25980k
-	Processing time (w/o IO): 144 ms
-	total: 0.21s memory: 26072k
-	Processing time (w/o IO): 144 ms
-	total: 0.21s memory: 26056k
+	Processing time (w/o IO): 143 ms
+	total: 0.21s memory: 25728k
+	Processing time (w/o IO): 143 ms
+	total: 0.21s memory: 26228k
+	Processing time (w/o IO): 143 ms
+	total: 0.21s memory: 25984k
 
 Java (GraalVM) Concurrent:
 
-	Processing time (w/o IO): 1168 ms
-	total: 1.38s memory: 59988k
+	Processing time (w/o IO): 1173 ms
+	total: 1.39s memory: 59632k
 	Processing time (w/o IO): 1174 ms
-	total: 1.39s memory: 60080k
-	Processing time (w/o IO): 1172 ms
-	total: 1.39s memory: 59932k
+	total: 1.39s memory: 59816k
+	Processing time (w/o IO): 1178 ms
+	total: 1.39s memory: 59912k
