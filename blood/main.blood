@@ -47,6 +47,16 @@ priv fn run() -> u8 needs { std.sys.Fs, std.sys.Clock, std.sys.Stdio } {
         }
     }
 
+    // `counts` is u8; one post can add at most one to another post's count
+    // per tag it has, so this guarantees the wrapping u8 increments cannot
+    // overflow (the benchmark dataset has at most 5 tags per post).
+    for p in posts {
+        if p.tags.len() > 255 {
+            std.sys.Stdio.eprintln("post has more than 255 tags")
+            return 1
+        }
+    }
+
     let n = posts.len()
     let timer = std.time.Timer.start()
 
@@ -88,7 +98,11 @@ priv fn run() -> u8 needs { std.sys.Fs, std.sys.Clock, std.sys.Stdio } {
     for i in 0..n {
         for tid in post_tags[i] {
             for other in tag_posts[tid] {
-                counts[other.to_u64()] += 1
+                // Wrapping matches Rust's release-mode u8 counters and avoids
+                // a checked-overflow branch in the hottest loop. The guard
+                // above keeps each count <= the source post's tag count.
+                let idx = other.to_u64()
+                counts[idx] = counts[idx].wrapping_add(1)
             }
         }
 
@@ -100,20 +114,39 @@ priv fn run() -> u8 needs { std.sys.Fs, std.sys.Clock, std.sys.Stdio } {
         }
 
         let min_tags: u8 = 0
-        for j in 0..n {
-            let c = counts[j]
-            counts[j] = 0
-            if c > min_tags {
-                let pos: u64 = 4
-                while pos > 0 && c > top5_count[pos - 1] {
-                    top5_count[pos] = top5_count[pos - 1]
-                    top5_idx[pos] = top5_idx[pos - 1]
-                    pos -= 1
-                }
-                top5_count[pos] = c
-                top5_idx[pos] = j.to_u32()
-                min_tags = top5_count[4]
+        // Scan in 64-byte chunks like the Rust implementation: the pre-check
+        // auto-vectorizes, and chunks with no candidate are only zeroed
+        // instead of running the top-5 selection check per byte.
+        let chunk_start: u64 = 0
+        while chunk_start < n {
+            let chunk_end0 = chunk_start + 64
+            let chunk_end = if chunk_end0 < n { chunk_end0 } else { n }
+            let process_chunk = false
+            for j in chunk_start..chunk_end {
+                if counts[j] > min_tags { process_chunk = true }
             }
+            if process_chunk {
+                for j in chunk_start..chunk_end {
+                    let c = counts[j]
+                    counts[j] = 0
+                    if c > min_tags {
+                        let pos: u64 = 4
+                        while pos > 0 && c > top5_count[pos - 1] {
+                            top5_count[pos] = top5_count[pos - 1]
+                            top5_idx[pos] = top5_idx[pos - 1]
+                            pos -= 1
+                        }
+                        top5_count[pos] = c
+                        top5_idx[pos] = j.to_u32()
+                        min_tags = top5_count[4]
+                    }
+                }
+            } else {
+                for j in chunk_start..chunk_end {
+                    counts[j] = 0
+                }
+            }
+            chunk_start = chunk_end
         }
 
         let base = i * 5
