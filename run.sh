@@ -494,6 +494,16 @@ run_blood() {
         check_output "related_posts_blood.json"
 }
 
+run_blood_con() {
+    echo "Running Blood Concurrent" &&
+        cd ./blood_con &&
+        if [ -z "$appendToFile" ]; then # only build on 5k run
+            BLOOD_CPU=generic blood build --release --opt 3 related.main -o related
+        fi &&
+        run_command "Blood Concurrent" $runs ./related &&
+        check_output "related_posts_blood_con.json"
+}
+
 run_nax() {
     echo "Running Nax" &&
         cd ./nax &&
@@ -1126,6 +1136,10 @@ elif [ "$first_arg" = "blood" ]; then
 
     run_blood
 
+elif [ "$first_arg" = "blood_con" ]; then
+
+    run_blood_con
+
 elif [ "$first_arg" = "nax" ]; then
 
     run_nax
@@ -1351,6 +1365,7 @@ elif [ "$first_arg" = "all" ]; then
         run_goose || echo -e "\n" &&
         run_moonbit || echo -e "\n" &&
         run_blood || echo -e "\n" &&
+        run_blood_con || echo -e "\n" &&
         run_nax || echo -e "\n" &&
         run_haxe || echo -e "\n" &&
         run_gleam || echo -e "\n" &&
@@ -1439,6 +1454,8 @@ elif [ "$first_arg" = "clean" ]; then
         cd .. &&
         cd blood && rm -f related && rm -rf .blood &&
         cd .. &&
+        cd blood_con && rm -f related && rm -rf .blood &&
+        cd .. &&
         cd nax && rm -f related &&
         cd .. &&
         cd haxe && rm -rf bin &&
@@ -1457,6 +1474,6 @@ elif [ "$first_arg" = "clean" ]; then
 
 else
 
-    echo "Valid args: go | go_con | go_ho | rust | rust_con | d | d_con | r | py | numpy | erlang | cl | numba | numba_con | cr | zig_fast | zig_con | odin | c3 | jq | julia | julia_highly_optimized | julia_con | v | dart | swift | swift_con | node | bun | deno | perry | scriptc | fortran | hare | goose | moonbit | blood | flix | nax | copper | haxe | gleam | mojo | java | java_graal | java_graal_con | nim | luajit | lua | fsharp | fsharp_aot | fsharp_con | csharp | csharp_aot | | php | dascript | all | clean. Unknown argument: $first_arg"
+    echo "Valid args: go | go_con | go_ho | rust | rust_con | d | d_con | r | py | numpy | erlang | cl | numba | numba_con | cr | zig_fast | zig_con | odin | c3 | jq | julia | julia_highly_optimized | julia_con | v | dart | swift | swift_con | node | bun | deno | perry | scriptc | fortran | hare | goose | moonbit | blood | blood_con | flix | nax | copper | haxe | gleam | mojo | java | java_graal | java_graal_con | nim | luajit | lua | fsharp | fsharp_aot | fsharp_con | csharp | csharp_aot | | php | dascript | all | clean. Unknown argument: $first_arg"
 
 fi
