@@ -2,40 +2,40 @@
 F# Concurrent:
 
 	Processing time (w/o IO): 5ms
-	total: 0.50s memory: 115536k
+	total: 0.48s memory: 113572k
 	Processing time (w/o IO): 6ms
-	total: 0.50s memory: 116888k
+	total: 0.49s memory: 114640k
 	Processing time (w/o IO): 5ms
-	total: 0.50s memory: 116700k
+	total: 0.48s memory: 114664k
+	Processing time (w/o IO): 5ms
+	total: 0.48s memory: 114752k
 	Processing time (w/o IO): 6ms
-	total: 0.49s memory: 115332k
-	Processing time (w/o IO): 5ms
-	total: 0.50s memory: 117864k
-	Processing time (w/o IO): 5ms
-	total: 0.49s memory: 116460k
-	Processing time (w/o IO): 5ms
-	total: 0.50s memory: 115832k
-	Processing time (w/o IO): 5ms
-	total: 0.50s memory: 109472k
+	total: 0.48s memory: 114116k
 	Processing time (w/o IO): 6ms
-	total: 0.49s memory: 117016k
+	total: 0.49s memory: 114724k
 	Processing time (w/o IO): 5ms
-	total: 0.50s memory: 116388k
+	total: 0.48s memory: 113872k
+	Processing time (w/o IO): 5ms
+	total: 0.49s memory: 115920k
+	Processing time (w/o IO): 5ms
+	total: 0.49s memory: 115100k
+	Processing time (w/o IO): 6ms
+	total: 0.48s memory: 115224k
 
 F# Concurrent:
 
 	Processing time (w/o IO): 71ms
-	total: 1.93s memory: 286548k
+	total: 1.88s memory: 244516k
 	Processing time (w/o IO): 71ms
-	total: 1.93s memory: 249004k
+	total: 1.97s memory: 250860k
 	Processing time (w/o IO): 71ms
-	total: 1.91s memory: 240496k
+	total: 1.90s memory: 238740k
 
 F# Concurrent:
 
-	Processing time (w/o IO): 607ms
-	total: 4.95s memory: 708232k
-	Processing time (w/o IO): 604ms
-	total: 4.91s memory: 707808k
-	Processing time (w/o IO): 607ms
-	total: 4.92s memory: 649824k
+	Processing time (w/o IO): 603ms
+	total: 4.92s memory: 651452k
+	Processing time (w/o IO): 603ms
+	total: 4.94s memory: 647352k
+	Processing time (w/o IO): 603ms
+	total: 5.08s memory: 638720k

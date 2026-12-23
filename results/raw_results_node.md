@@ -1,41 +1,41 @@
 
 JS (Node):
 
-	Processing time (w/o IO): 118ms
-	total: 0.30s memory: 70572k
-	Processing time (w/o IO): 99ms
-	total: 0.15s memory: 71776k
-	Processing time (w/o IO): 94ms
-	total: 0.14s memory: 71848k
-	Processing time (w/o IO): 101ms
-	total: 0.14s memory: 71748k
-	Processing time (w/o IO): 98ms
-	total: 0.14s memory: 71760k
-	Processing time (w/o IO): 92ms
-	total: 0.13s memory: 72228k
+	Processing time (w/o IO): 116ms
+	total: 0.30s memory: 72780k
 	Processing time (w/o IO): 96ms
-	total: 0.14s memory: 71568k
-	Processing time (w/o IO): 98ms
-	total: 0.14s memory: 71712k
-	Processing time (w/o IO): 93ms
-	total: 0.13s memory: 71740k
+	total: 0.14s memory: 73692k
+	Processing time (w/o IO): 106ms
+	total: 0.15s memory: 73908k
+	Processing time (w/o IO): 103ms
+	total: 0.15s memory: 73052k
 	Processing time (w/o IO): 101ms
-	total: 0.14s memory: 71720k
+	total: 0.14s memory: 73208k
+	Processing time (w/o IO): 99ms
+	total: 0.14s memory: 73000k
+	Processing time (w/o IO): 94ms
+	total: 0.14s memory: 73560k
+	Processing time (w/o IO): 104ms
+	total: 0.15s memory: 73652k
+	Processing time (w/o IO): 100ms
+	total: 0.14s memory: 73608k
+	Processing time (w/o IO): 99ms
+	total: 0.14s memory: 73584k
 
 JS (Node):
 
-	Processing time (w/o IO): 1246ms
-	total: 1.33s memory: 116004k
-	Processing time (w/o IO): 1213ms
-	total: 1.31s memory: 115848k
-	Processing time (w/o IO): 1216ms
-	total: 1.31s memory: 115904k
+	Processing time (w/o IO): 1192ms
+	total: 1.28s memory: 118184k
+	Processing time (w/o IO): 1151ms
+	total: 1.24s memory: 120832k
+	Processing time (w/o IO): 1129ms
+	total: 1.22s memory: 117312k
 
 JS (Node):
 
-	Processing time (w/o IO): 9891ms
-	total: 10.14s memory: 228532k
-	Processing time (w/o IO): 9842ms
-	total: 10.09s memory: 229796k
-	Processing time (w/o IO): 11055ms
-	total: 11.31s memory: 230684k
+	Processing time (w/o IO): 10037ms
+	total: 10.29s memory: 230708k
+	Processing time (w/o IO): 11341ms
+	total: 11.59s memory: 231028k
+	Processing time (w/o IO): 9829ms
+	total: 10.08s memory: 230208k

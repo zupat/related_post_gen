@@ -1,15 +1,15 @@
 
 C# Concurrent (AOT):
 
-	Processing time (w/o IO): 5.4464ms
-	total: 0.05s memory: 33844k
+	Processing time (w/o IO): 5.0222ms
+	total: 0.04s memory: 33064k
 
 C# Concurrent (AOT):
 
-	Processing time (w/o IO): 69.4967ms
-	total: 0.27s memory: 96248k
+	Processing time (w/o IO): 59.9846ms
+	total: 0.23s memory: 91316k
 
 C# Concurrent (AOT):
 
-	Processing time (w/o IO): 530.3028ms
-	total: 1.45s memory: 254760k
+	Processing time (w/o IO): 470.3483ms
+	total: 1.28s memory: 254860k

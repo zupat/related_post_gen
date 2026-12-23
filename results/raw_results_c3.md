@@ -1,41 +1,41 @@
 
 c3:
 
-	Processing time (w/o IO): 14ms
-	total: 0.04s memory: 25928k
-	Processing time (w/o IO): 14ms
-	total: 0.04s memory: 26088k
 	Processing time (w/o IO): 13ms
-	total: 0.04s memory: 26104k
-	Processing time (w/o IO): 15ms
-	total: 0.04s memory: 26072k
+	total: 0.04s memory: 26028k
 	Processing time (w/o IO): 14ms
-	total: 0.04s memory: 26092k
+	total: 0.04s memory: 25960k
 	Processing time (w/o IO): 14ms
-	total: 0.04s memory: 26108k
-	Processing time (w/o IO): 14ms
-	total: 0.04s memory: 26144k
-	Processing time (w/o IO): 15ms
-	total: 0.04s memory: 25888k
-	Processing time (w/o IO): 15ms
-	total: 0.04s memory: 25972k
+	total: 0.04s memory: 25876k
 	Processing time (w/o IO): 13ms
-	total: 0.04s memory: 25884k
+	total: 0.04s memory: 26096k
+	Processing time (w/o IO): 13ms
+	total: 0.04s memory: 25976k
+	Processing time (w/o IO): 13ms
+	total: 0.04s memory: 25912k
+	Processing time (w/o IO): 14ms
+	total: 0.04s memory: 25944k
+	Processing time (w/o IO): 13ms
+	total: 0.04s memory: 26096k
+	Processing time (w/o IO): 14ms
+	total: 0.04s memory: 25956k
+	Processing time (w/o IO): 13ms
+	total: 0.04s memory: 25964k
 
 c3:
 
-	Processing time (w/o IO): 184ms
-	total: 0.31s memory: 97128k
-	Processing time (w/o IO): 161ms
-	total: 0.29s memory: 96952k
-	Processing time (w/o IO): 170ms
-	total: 0.29s memory: 97144k
+	Processing time (w/o IO): 175ms
+	total: 0.29s memory: 96936k
+	Processing time (w/o IO): 176ms
+	total: 0.30s memory: 96796k
+	Processing time (w/o IO): 177ms
+	total: 0.30s memory: 97056k
 
 c3:
 
-	Processing time (w/o IO): 1328ms
-	total: 1.74s memory: 291324k
-	Processing time (w/o IO): 1329ms
-	total: 1.73s memory: 291280k
-	Processing time (w/o IO): 1333ms
-	total: 1.77s memory: 291280k
+	Processing time (w/o IO): 1304ms
+	total: 1.73s memory: 290960k
+	Processing time (w/o IO): 1282ms
+	total: 1.70s memory: 291172k
+	Processing time (w/o IO): 1283ms
+	total: 1.71s memory: 291036k

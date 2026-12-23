@@ -1,41 +1,41 @@
 
 MoonBit:
 
-	Processing time (w/o IO): 26.057528ms
-	total: 0.06s memory: 26344k
-	Processing time (w/o IO): 25.016016ms
-	total: 0.06s memory: 26460k
-	Processing time (w/o IO): 24.548248ms
-	total: 0.06s memory: 26336k
-	Processing time (w/o IO): 24.84166ms
-	total: 0.06s memory: 26352k
-	Processing time (w/o IO): 26.000096000000003ms
-	total: 0.06s memory: 26456k
-	Processing time (w/o IO): 25.464208ms
-	total: 0.06s memory: 26308k
-	Processing time (w/o IO): 26.178629ms
-	total: 0.06s memory: 26468k
-	Processing time (w/o IO): 26.89047ms
-	total: 0.06s memory: 26412k
-	Processing time (w/o IO): 27.571937000000034ms
-	total: 0.07s memory: 26312k
-	Processing time (w/o IO): 25.966333000000002ms
-	total: 0.06s memory: 26476k
+	Processing time (w/o IO): 41.528269ms
+	total: 0.07s memory: 26468k
+	Processing time (w/o IO): 41.451972999999995ms
+	total: 0.07s memory: 26404k
+	Processing time (w/o IO): 41.926866000000004ms
+	total: 0.07s memory: 26212k
+	Processing time (w/o IO): 41.534089ms
+	total: 0.07s memory: 26308k
+	Processing time (w/o IO): 40.590154999999996ms
+	total: 0.07s memory: 26236k
+	Processing time (w/o IO): 41.587809ms
+	total: 0.07s memory: 26300k
+	Processing time (w/o IO): 41.744206ms
+	total: 0.07s memory: 26304k
+	Processing time (w/o IO): 41.716408ms
+	total: 0.07s memory: 26324k
+	Processing time (w/o IO): 41.73937600000001ms
+	total: 0.07s memory: 26292k
+	Processing time (w/o IO): 41.373254ms
+	total: 0.07s memory: 26296k
 
 MoonBit:
 
-	Processing time (w/o IO): 360.70070400000003ms
-	total: 0.53s memory: 102476k
-	Processing time (w/o IO): 350.498987ms
-	total: 0.51s memory: 102548k
-	Processing time (w/o IO): 353.385049ms
-	total: 0.52s memory: 102388k
+	Processing time (w/o IO): 587.9700600000001ms
+	total: 0.74s memory: 102472k
+	Processing time (w/o IO): 586.139636ms
+	total: 0.74s memory: 102544k
+	Processing time (w/o IO): 589.075953ms
+	total: 0.74s memory: 102372k
 
 MoonBit:
 
-	Processing time (w/o IO): 3302.899197ms
-	total: 3.90s memory: 286620k
-	Processing time (w/o IO): 3301.742791ms
-	total: 3.90s memory: 286576k
-	Processing time (w/o IO): 3184.975971ms
-	total: 3.78s memory: 286712k
+	Processing time (w/o IO): 5177.74652ms
+	total: 5.73s memory: 286544k
+	Processing time (w/o IO): 5182.2774850000005ms
+	total: 5.73s memory: 285236k
+	Processing time (w/o IO): 5173.646971ms
+	total: 5.72s memory: 286524k

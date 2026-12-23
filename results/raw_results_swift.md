@@ -1,41 +1,41 @@
 
 Swift:
 
-	Processing time (w/o IO): 28.260469436645508ms
-	total: 0.14s memory: 44952k
-	Processing time (w/o IO): 27.134418487548828ms
-	total: 0.13s memory: 44980k
-	Processing time (w/o IO): 26.544690132141113ms
-	total: 0.13s memory: 44824k
-	Processing time (w/o IO): 28.33712100982666ms
-	total: 0.13s memory: 45020k
-	Processing time (w/o IO): 26.978492736816406ms
-	total: 0.13s memory: 45196k
-	Processing time (w/o IO): 28.76460552215576ms
-	total: 0.13s memory: 44848k
-	Processing time (w/o IO): 27.079105377197266ms
-	total: 0.13s memory: 44876k
-	Processing time (w/o IO): 27.207016944885254ms
-	total: 0.13s memory: 44800k
-	Processing time (w/o IO): 28.216004371643066ms
-	total: 0.13s memory: 45048k
-	Processing time (w/o IO): 27.187466621398926ms
-	total: 0.13s memory: 44844k
+	Processing time (w/o IO): 28.26106548309326ms
+	total: 0.12s memory: 36580k
+	Processing time (w/o IO): 27.367711067199707ms
+	total: 0.12s memory: 36340k
+	Processing time (w/o IO): 26.424646377563477ms
+	total: 0.12s memory: 36592k
+	Processing time (w/o IO): 27.424335479736328ms
+	total: 0.12s memory: 36456k
+	Processing time (w/o IO): 28.318285942077637ms
+	total: 0.12s memory: 36416k
+	Processing time (w/o IO): 28.317928314208984ms
+	total: 0.12s memory: 36588k
+	Processing time (w/o IO): 28.797268867492676ms
+	total: 0.12s memory: 36396k
+	Processing time (w/o IO): 28.30660343170166ms
+	total: 0.12s memory: 36400k
+	Processing time (w/o IO): 28.663277626037598ms
+	total: 0.12s memory: 36416k
+	Processing time (w/o IO): 28.185129165649414ms
+	total: 0.12s memory: 36392k
 
 Swift:
 
-	Processing time (w/o IO): 380.84983825683594ms
-	total: 0.79s memory: 121724k
-	Processing time (w/o IO): 353.2761335372925ms
-	total: 0.76s memory: 128016k
-	Processing time (w/o IO): 352.6355028152466ms
-	total: 0.76s memory: 127668k
+	Processing time (w/o IO): 397.64249324798584ms
+	total: 0.76s memory: 86060k
+	Processing time (w/o IO): 393.5648202896118ms
+	total: 0.76s memory: 85952k
+	Processing time (w/o IO): 396.3162899017334ms
+	total: 0.76s memory: 86056k
 
 Swift:
 
-	Processing time (w/o IO): 4090.619921684265ms
-	total: 5.33s memory: 352292k
-	Processing time (w/o IO): 4010.278105735779ms
-	total: 5.24s memory: 352312k
-	Processing time (w/o IO): 4075.7514238357544ms
-	total: 5.30s memory: 352296k
+	Processing time (w/o IO): 3953.786611557007ms
+	total: 5.07s memory: 219976k
+	Processing time (w/o IO): 3930.813789367676ms
+	total: 5.05s memory: 219664k
+	Processing time (w/o IO): 4075.7830142974854ms
+	total: 5.19s memory: 219904k

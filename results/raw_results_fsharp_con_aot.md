@@ -1,41 +1,41 @@
 
 F# Concurrent (AOT):
 
-	Processing time (w/o IO): 10ms
-	total: 0.46s memory: 87996k
-	Processing time (w/o IO): 10ms
-	total: 0.47s memory: 87912k
-	Processing time (w/o IO): 10ms
-	total: 0.48s memory: 88120k
-	Processing time (w/o IO): 9ms
-	total: 0.51s memory: 88396k
-	Processing time (w/o IO): 9ms
-	total: 0.49s memory: 86196k
-	Processing time (w/o IO): 10ms
-	total: 0.47s memory: 88084k
-	Processing time (w/o IO): 9ms
-	total: 0.47s memory: 87516k
-	Processing time (w/o IO): 9ms
-	total: 0.48s memory: 87812k
-	Processing time (w/o IO): 9ms
-	total: 0.47s memory: 88404k
-	Processing time (w/o IO): 10ms
-	total: 0.48s memory: 88132k
+	Processing time (w/o IO): 7ms
+	total: 0.42s memory: 86252k
+	Processing time (w/o IO): 7ms
+	total: 0.42s memory: 85812k
+	Processing time (w/o IO): 7ms
+	total: 0.42s memory: 85704k
+	Processing time (w/o IO): 7ms
+	total: 0.42s memory: 85868k
+	Processing time (w/o IO): 7ms
+	total: 0.42s memory: 85980k
+	Processing time (w/o IO): 7ms
+	total: 0.42s memory: 85992k
+	Processing time (w/o IO): 7ms
+	total: 0.42s memory: 84164k
+	Processing time (w/o IO): 7ms
+	total: 0.42s memory: 86048k
+	Processing time (w/o IO): 7ms
+	total: 0.42s memory: 85708k
+	Processing time (w/o IO): 7ms
+	total: 0.42s memory: 86176k
 
 F# Concurrent (AOT):
 
-	Processing time (w/o IO): 152ms
-	total: 2.26s memory: 257660k
-	Processing time (w/o IO): 147ms
-	total: 2.23s memory: 281232k
-	Processing time (w/o IO): 142ms
-	total: 2.13s memory: 280528k
+	Processing time (w/o IO): 105ms
+	total: 1.81s memory: 289512k
+	Processing time (w/o IO): 105ms
+	total: 1.81s memory: 278220k
+	Processing time (w/o IO): 104ms
+	total: 1.82s memory: 277116k
 
 F# Concurrent (AOT):
 
-	Processing time (w/o IO): 1209ms
-	total: 8.13s memory: 693500k
-	Processing time (w/o IO): 1235ms
-	total: 8.21s memory: 797468k
-	Processing time (w/o IO): 1246ms
-	total: 7.80s memory: 656096k
+	Processing time (w/o IO): 909ms
+	total: 6.51s memory: 663772k
+	Processing time (w/o IO): 917ms
+	total: 6.92s memory: 658176k
+	Processing time (w/o IO): 909ms
+	total: 6.63s memory: 754920k

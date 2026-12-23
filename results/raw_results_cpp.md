@@ -2,40 +2,40 @@
 C++:
 
 	Processing time (w/o IO): 14 ms
-	total: 0.15s memory: 46388k
-	Processing time (w/o IO): 15 ms
-	total: 0.16s memory: 46400k
+	total: 0.16s memory: 46444k
 	Processing time (w/o IO): 14 ms
+	total: 0.16s memory: 46432k
+	Processing time (w/o IO): 14 ms
+	total: 0.16s memory: 46428k
+	Processing time (w/o IO): 14 ms
+	total: 0.16s memory: 46480k
+	Processing time (w/o IO): 15 ms
 	total: 0.16s memory: 46416k
 	Processing time (w/o IO): 14 ms
-	total: 0.16s memory: 46408k
+	total: 0.16s memory: 46504k
 	Processing time (w/o IO): 14 ms
-	total: 0.15s memory: 46436k
-	Processing time (w/o IO): 14 ms
-	total: 0.16s memory: 46128k
-	Processing time (w/o IO): 14 ms
-	total: 0.15s memory: 46328k
+	total: 0.16s memory: 46516k
 	Processing time (w/o IO): 15 ms
-	total: 0.16s memory: 46404k
+	total: 0.15s memory: 46352k
 	Processing time (w/o IO): 14 ms
-	total: 0.15s memory: 46416k
-	Processing time (w/o IO): 14 ms
-	total: 0.15s memory: 46396k
+	total: 0.16s memory: 46416k
+	Processing time (w/o IO): 15 ms
+	total: 0.16s memory: 46520k
 
 C++:
 
-	Processing time (w/o IO): 179 ms
-	total: 0.76s memory: 175900k
-	Processing time (w/o IO): 176 ms
-	total: 0.75s memory: 176092k
+	Processing time (w/o IO): 180 ms
+	total: 0.74s memory: 175920k
 	Processing time (w/o IO): 177 ms
-	total: 0.74s memory: 176008k
+	total: 0.74s memory: 176100k
+	Processing time (w/o IO): 178 ms
+	total: 0.75s memory: 175844k
 
 C++:
 
-	Processing time (w/o IO): 1456 ms
-	total: 3.23s memory: 459660k
-	Processing time (w/o IO): 1470 ms
-	total: 3.21s memory: 459580k
-	Processing time (w/o IO): 1459 ms
-	total: 3.20s memory: 459632k
+	Processing time (w/o IO): 1461 ms
+	total: 3.21s memory: 459800k
+	Processing time (w/o IO): 1467 ms
+	total: 3.21s memory: 459660k
+	Processing time (w/o IO): 1458 ms
+	total: 3.20s memory: 459780k
