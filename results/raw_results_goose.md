@@ -1,41 +1,41 @@
 
 Goose:
 
-	Processing time (w/o IO): 23.224ms
-	total: 0.03s memory: 6788k
-	Processing time (w/o IO): 23.823ms
-	total: 0.03s memory: 6816k
-	Processing time (w/o IO): 24.187ms
-	total: 0.03s memory: 6780k
-	Processing time (w/o IO): 23.752ms
-	total: 0.03s memory: 6788k
-	Processing time (w/o IO): 24.201ms
-	total: 0.03s memory: 6768k
-	Processing time (w/o IO): 24.216ms
-	total: 0.03s memory: 6768k
-	Processing time (w/o IO): 24.019ms
-	total: 0.03s memory: 6800k
-	Processing time (w/o IO): 24.341ms
-	total: 0.03s memory: 6928k
-	Processing time (w/o IO): 24.406ms
-	total: 0.03s memory: 6992k
-	Processing time (w/o IO): 24.358ms
-	total: 0.03s memory: 6788k
+	Processing time (w/o IO): 18.614ms
+	total: 0.02s memory: 6868k
+	Processing time (w/o IO): 18.741ms
+	total: 0.02s memory: 6868k
+	Processing time (w/o IO): 18.727ms
+	total: 0.02s memory: 6864k
+	Processing time (w/o IO): 19.363ms
+	total: 0.02s memory: 6904k
+	Processing time (w/o IO): 19.508ms
+	total: 0.02s memory: 6876k
+	Processing time (w/o IO): 19.374ms
+	total: 0.02s memory: 6948k
+	Processing time (w/o IO): 22.687ms
+	total: 0.03s memory: 6840k
+	Processing time (w/o IO): 18.797ms
+	total: 0.02s memory: 6996k
+	Processing time (w/o IO): 19.292ms
+	total: 0.02s memory: 6868k
+	Processing time (w/o IO): 19.231ms
+	total: 0.02s memory: 6892k
 
 Goose:
 
-	Processing time (w/o IO): 336.447ms
-	total: 0.37s memory: 20092k
-	Processing time (w/o IO): 333.676ms
-	total: 0.36s memory: 20100k
-	Processing time (w/o IO): 333.175ms
-	total: 0.36s memory: 20100k
+	Processing time (w/o IO): 253.770ms
+	total: 0.28s memory: 20288k
+	Processing time (w/o IO): 261.102ms
+	total: 0.29s memory: 20284k
+	Processing time (w/o IO): 252.536ms
+	total: 0.28s memory: 20304k
 
 Goose:
 
-	Processing time (w/o IO): 2946.542ms
-	total: 3.07s memory: 56708k
-	Processing time (w/o IO): 2946.646ms
-	total: 3.07s memory: 56720k
-	Processing time (w/o IO): 2947.709ms
-	total: 3.07s memory: 56688k
+	Processing time (w/o IO): 2198.275ms
+	total: 2.32s memory: 56808k
+	Processing time (w/o IO): 2187.438ms
+	total: 2.31s memory: 56916k
+	Processing time (w/o IO): 2221.843ms
+	total: 2.34s memory: 56916k
