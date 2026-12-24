@@ -1,5 +1,5 @@
 module related_mod
-    use, intrinsic :: iso_fortran_env, only: int64, error_unit
+    use, intrinsic :: iso_fortran_env, only: int8, int64, error_unit
     use json_module, only: json_core, json_value, json_ik, json_lk
     implicit none
 
@@ -170,57 +170,64 @@ contains
         integer, allocatable, intent(out) :: rel_idx(:, :)
         integer, allocatable, intent(out) :: rel_filled(:)
 
-        integer, allocatable :: counts(:)
-        integer :: top_idx(5), top_count(5)
-        integer :: n, i, p, k, j, id, c, pos, filled, min_tags
+        ! One byte per post is enough: at most 100 tags can be shared.
+        ! The chunked maxval scan vectorizes, and each chunk is cleared in
+        ! place so there is no separate full-array reset per post.
+        integer(int8), allocatable :: counts(:)
+        integer(int8) :: top_count(5), min_tags, c
+        integer :: top_idx(5)
+        integer :: n, i, p, k, j, id, pos, filled, base, last
+        integer, parameter :: chunk = 256
 
         n = size(posts)
         allocate(counts(n))
         allocate(rel_idx(5, n))
         allocate(rel_filled(n))
+        counts = 0_int8
 
         do i = 1, n
-            counts = 0
-
             do p = post_tag_start(i), post_tag_start(i + 1) - 1
                 id = post_tag_ids(p)
                 do k = tag_start(id), tag_start(id + 1) - 1
                     j = tag_posts(k)
-                    counts(j) = counts(j) + 1
+                    counts(j) = counts(j) + 1_int8
                 end do
             end do
 
-            counts(i) = 0
+            counts(i) = 0_int8
 
             top_idx = 0
-            top_count = 0
+            top_count = 0_int8
             filled = 0
-            min_tags = 0
+            min_tags = 0_int8
 
-            do j = 1, n
-                c = counts(j)
-                if (c > min_tags) then
-                    pos = 5
-                    do
-                        if (pos < 1) exit
-                        if (c <= top_count(pos)) exit
-                        pos = pos - 1
+            do base = 1, n, chunk
+                last = min(base + chunk - 1, n)
+                if (maxval(counts(base:last)) > min_tags) then
+                    do j = base, last
+                        c = counts(j)
+                        counts(j) = 0_int8
+                        if (c > min_tags) then
+                            pos = 5
+                            do while (pos > 0)
+                                if (c <= top_count(pos)) exit
+                                pos = pos - 1
+                            end do
+                            pos = pos + 1
+
+                            do k = 5, pos + 1, -1
+                                top_count(k) = top_count(k - 1)
+                                top_idx(k) = top_idx(k - 1)
+                            end do
+                            top_count(pos) = c
+                            top_idx(pos) = j
+
+                            if (filled < 5) filled = filled + 1
+                            min_tags = top_count(5)
+                        end if
                     end do
-                    pos = pos + 1
-
-                    do k = 5, pos + 1, -1
-                        top_count(k) = top_count(k - 1)
-                        top_idx(k) = top_idx(k - 1)
-                    end do
-                    top_count(pos) = c
-                    top_idx(pos) = j
-
-                    if (filled < 5) filled = filled + 1
-                    if (filled == 5) then
-                        min_tags = top_count(5)
-                    else
-                        min_tags = 0
-                    end if
+                else
+                    counts(base:last) = 0_int8
                 end if
             end do
 
