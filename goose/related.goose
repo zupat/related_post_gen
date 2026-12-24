@@ -151,13 +151,13 @@ fn top5(
         var min_tags: u8 = 0;
 
         // Chunked threshold filter: skip the insertion scan for chunks with no
-        // count above min_tags, and reset each chunk as it is consumed instead
-        // of doing a separate full-array reset pass. On 60k posts this cut the
-        // run from ~2,240 ms to ~1,526 ms (7 runs, GCC 16 -O2); 1024+ chunks
-        // and an early break in the threshold scan were slower.
+        // count above min_tags, then reset each chunk in a separate loop. On
+        // the 60k benchmark VM (GCC 12.2), 64-element chunks cut the run from
+        // ~2,945 ms to ~2,189 ms; combining the reset into the insertion branch
+        // and chunks of 32, 80, 96 or more were slower.
         var base = 0;
         while base < n {
-            var end = base + 256;
+            var end = base + 64;
             if end > n { end = n; }
 
             var any = false;
@@ -167,7 +167,6 @@ fn top5(
             if any {
                 for j in base..end {
                     let count = counts[j];
-                    counts[j] = 0;
                     if count <= min_tags { continue; }
                     var upper: i64 = (TOP_N - 2) * 2;
                     while upper >= 0 && count as i64 > top5[upper] {
@@ -180,9 +179,8 @@ fn top5(
                     top5[pos + 1] = j;
                     min_tags = top5[TOP_N * 2 - 2] as u8;
                 }
-            } else {
-                for j in base..end { counts[j] = 0; }
             }
+            for j in base..end { counts[j] = 0; }
             base = end;
         }
 
