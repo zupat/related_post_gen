@@ -118,7 +118,7 @@ the whole Dockerfile by `gen_dockerfile.sh`; the old behaviour (merge into a sha
   `julia:1.13.5-bookworm`, `swift:6.4.4-bookworm`, `dotnet/sdk:10.0.405`, `node:26.15.1-bookworm-slim`,
   `crystallang/crystal:1.22.3`, `python:3.15.3-slim`) or `debian:12-slim` + apt/pinned tarball
   (zig 0.17.1, odin dev-2026-12, nim 2.2.16, v 0.5.3, c3 0.8.7, neat 0.7.1,
-  hare 0.26.3, goose v2026.6 release tarball, moonbit 0.10.22, blood 0.0.19, …).
+  hare 0.26.3, goose v2026.6 release tarball, moonbit 1.0.0-rc3, blood 0.0.19, …).
 - Each image must carry the **harness**: `git`, `python3` + `faker`/`nanoid`, GNU `time`,
   `which`, `curl`/`wget`, and (where a runner calls it) `sudo`. It must also end with the
   same tail: `WORKDIR /app`, `VOLUME /results`, the `GIT_*`/`RUN2`/`RUN3`/`TEST_NAME` env,

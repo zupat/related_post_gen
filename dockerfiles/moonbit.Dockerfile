@@ -17,15 +17,15 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     rm -rf /var/lib/apt/lists/* && \
     pip3 install --break-system-packages --no-cache-dir faker nanoid
 
-ARG MOONBIT_VERSION=v0.10.22+124d61d05+738607b
-ARG MOONBIT_TOOLCHAIN_SHA256=aeb78ded1d5e25185ed788328cacef5e843a9ab923145523b7652e8d082f74fb
-ARG MOONBIT_CORE_SHA256=a22977f3d346e4a189fe521b2d265b2fbb6c00e3ff80342246fb6f8f26c9f156
+ARG MOONBIT_VERSION=v1.0.0-rc3+59b6157b9+6ec65ea
+ARG MOONBIT_TOOLCHAIN_SHA256=578dae6dfa7abb5d2a3e7c5072457daeacfeb0ae025623a987a576d43cc10e74
+ARG MOONBIT_CORE_SHA256=29b5deb23d0deee17dfac59f71a68e74df41d5c6fc3a94a8029a50404c88c5e8
 
 ENV MOON_HOME=/opt/moon
 ENV PATH=/opt/moon/bin:$PATH
 
 RUN set -eux; \
-    base="https://github.com/moonbit-community/moonbit-overlay/releases/download/v0.10.22%2B124d61d05%2B738607b"; \
+    base="https://github.com/moonbit-community/moonbit-overlay/releases/download/v1.0.0-rc3%2B59b6157b9%2B6ec65ea"; \
     curl -fsSL -o /tmp/moonbit.tar.gz "$base/moonbit-linux-x86_64.tar.gz"; \
     echo "$MOONBIT_TOOLCHAIN_SHA256  /tmp/moonbit.tar.gz" | sha256sum -c -; \
     mkdir -p "$MOON_HOME/lib"; \
