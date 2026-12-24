@@ -240,18 +240,22 @@ $(jq -r '.[] | "  \(.id)  \(.currentState.name // "-")"' <<<"$list")"
 flavor_candidates() { # -> "<id>\t<region>\t<vcpus>\t<ram GB>\t<disk>\t<osType>"
     ovh cloud instance flavor list "${PC[@]}" | jq -r --arg f "$FLAVOR" '
         [ .[]? | select(.name == $f) | select(.available == null or .available == true)
-          | {id, region: (.region // ""), vcpus: (.vcpus // .vcpusCount // 0),
-             ram: (.ram // 0), disk: (.disk // 0), osType: (.osType // "")} ]
+          | {id, region: (.location.region // .region // ""),
+             vcpus: (.vcpus // .vcpusCount // 0),
+             ram: (if (.ram // 0) > 1024 then ((.ram / 1000) | round) else (.ram // 0) end),
+             disk: (.disk // 0),
+             osType: (.osType // (if (.name // "") | test("^bm-") then "baremetal-linux" else "" end))} ]
         | (group_by(.region) | map(.[0]))[]
         | "\(.id)\t\(.region)\t\(.vcpus)\t\(.ram)\t\(.disk)\t\(.osType)"'
 }
 
-# Note: the OVHcloud flavor API reports "ram" in GB (bm-s1 -> 32), not MB.
+# Note: the OVHcloud flavor API reports "ram" in MB (bm-s1 -> 32000), older
+# responses used GB (32); the query above normalizes both to GB.
 # Images are named "Ubuntu 24.04" or, for metal, "Baremetal - Ubuntu 24.04";
-# their state field is "active" (older references said "available").
+# their state field is "ACTIVE" (case varies across API versions).
 IMG_FILTER='
     [ .[]?
-      | select((.status // "active") | test("^(active|available)$"))
+      | select((.status // "active") | test("^(active|available)$"; "i"))
       | select((.name // "") | test("(^| )Ubuntu [0-9]+\\.[0-9]+"))
       | . + {ver: (.name | capture("Ubuntu (?<v>[0-9]+\\.[0-9]+)").v)} ]
     | sort_by(.ver | split(".") | map(tonumber))
@@ -333,28 +337,29 @@ resolve_flavor_and_image() {
     info "image:    ${images[0]#*___}"
 }
 
-# The OVHcloud instance API (v1) resolves --ssh-key.name against the v1
-# "sshkey" store, which is *separate* from the v2 one the CLI's
-# "cloud ssh-key" commands read and write (a key created through those is not
-# visible to instance creation). So the key is created inline with
-# --ssh-key.create.* and referenced by name once it exists.
+# The CLI registers keys in the Public Cloud ssh-key store, which instance
+# creation resolves --ssh-key.name against (older CLIs had an inline
+# --ssh-key.create.* form; v0.17+ removed it and the hourly billing flag).
 SSH_KEY_NAME=""
 init_ssh_key_name() {
     [ -f "$SSH_KEY.pub" ] || die "$SSH_KEY.pub not found - create one with: ssh-keygen -t ed25519"
     SSH_KEY_NAME="related-post-gen-$(basename "$SSH_KEY")"
 }
 
-try_create() { # try_create <image id> <create|name> -> $LAST_OUT / $OVH_ERROR
-    local image="$1" keymode="$2"
+ensure_ssh_key() {
+    local existing
+    existing="$(ovh cloud ssh-key list "${PC[@]}" 2>/dev/null |
+        jq -r '.[]?.name // empty' 2>/dev/null || true)"
+    grep -qxF "$SSH_KEY_NAME" <<<"$existing" && return 0
+    ovh cloud ssh-key create --name "$SSH_KEY_NAME" --public-key "$(cat "$SSH_KEY.pub")" "${PC[@]}" >/dev/null ||
+        return 1
+}
+
+try_create() { # try_create <image id> -> $LAST_OUT / $OVH_ERROR
+    local image="$1"
     local -a cmd=(cloud instance create "$REGION"
         --name "$NAME" --flavor "$FLAVOR_ID" --boot-from.image "$image"
-        --network.public --billing-period hourly --wait)
-    if [ "$keymode" = name ]; then
-        cmd+=(--ssh-key.name "$SSH_KEY_NAME")
-    else
-        cmd+=(--ssh-key.create.name "$SSH_KEY_NAME"
-            --ssh-key.create.public-key "$(cat "$SSH_KEY.pub")")
-    fi
+        --network.public --ssh-key.name "$SSH_KEY_NAME" --wait)
     ovh_try "${cmd[@]}" "${PC[@]}"
 }
 
@@ -383,6 +388,7 @@ create_instance() {
     step "Creating $FLAVOR ($REGION)"
 
     init_ssh_key_name
+    ensure_ssh_key
 
     local images=() cand attempt out id partial
     # candidates: "image id___image name"
@@ -414,7 +420,7 @@ create_instance() {
         info "label:    $DEVICE_LABEL"
 
         if [ "$DRY_RUN" = 1 ]; then
-            info "[dry-run] ovhcloud cloud instance create $REGION --name $NAME --flavor $FLAVOR_ID --boot-from.image $id --network.public --ssh-key.create.name $SSH_KEY_NAME --ssh-key.create.public-key <$SSH_KEY.pub> --billing-period hourly --wait ${PC[*]} -o json"
+            info "[dry-run] ovhcloud cloud instance create $REGION --name $NAME --flavor $FLAVOR_ID --boot-from.image $id --network.public --ssh-key.name $SSH_KEY_NAME --wait ${PC[*]} -o json"
             if [ ${#images[@]} -gt 1 ]; then
                 info "[dry-run] if the API rejects that image it retries with the next Ubuntu LTS:"
                 for cand in "${images[@]:1}"; do info "[dry-run]   ${cand%%___*}  ${cand#*___}"; done
@@ -423,16 +429,12 @@ create_instance() {
         fi
 
         info "waiting for OVHcloud to deliver the server (this takes ~15-30 min)..."
-        # create the key inline; if it is already registered, reference it by name
-        if try_create "$id" create; then
+        if try_create "$id"; then
             out="$LAST_OUT"
-        elif grep -qi 'already exist' <<<"$OVH_ERROR"; then
-            warn "ssh key '$SSH_KEY_NAME' is already registered - reusing it"
-            try_create "$id" name && out="$LAST_OUT"
         fi
 
         if [ -n "$out" ]; then
-            INSTANCE_ID="$(jq -r '.details.id // empty' <<<"$out" 2>/dev/null || true)"
+            INSTANCE_ID="$(jq -r '.details.id // .id // empty' <<<"$out" 2>/dev/null || true)"
             break
         fi
 
