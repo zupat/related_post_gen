@@ -82,6 +82,7 @@ declare -A NameToImage=(
     ["scala_native"]="java"
     ["neat"]="neat"
     ["ada"]="ada"
+    ["ultra"]="ultra"
 
 )
 
