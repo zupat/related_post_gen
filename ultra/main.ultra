@@ -1,0 +1,249 @@
+# UltraLang implementation of the related posts benchmark.
+# Reads ../posts.json, computes the top 5 related posts per post by shared tags,
+# and writes ../related_posts_ultra.json.
+
+use std/json
+
+io main () # @effects(read,write,alloc,io,state,trap)
+  raw = file_read "../posts.json"
+  if raw == 0
+    io_write 2 "Failed to read ../posts.json\n"
+    exit 1
+  end
+
+  raw_p = bytes_ptr raw
+  raw_l = bytes_len raw
+  doc = json_parse raw_p raw_l
+  if (json_ok doc) == 0
+    io_write 2 "Invalid posts.json\n"
+    exit 1
+  end
+  root = json_root doc
+  if (json_kind doc root) != (JSON_ARR)
+    io_write 2 "posts.json must be a JSON array\n"
+    exit 1
+  end
+  n = json_len doc root
+  if n <= 0
+    io_write 2 "posts.json is empty\n"
+    exit 1
+  end
+
+  # Raw slices into the input JSON for fast, lossless output serialization.
+  obj_p = array i64 n
+  obj_l = array i64 n
+  id_p = array i64 n
+  id_l = array i64 n
+  tags_p = array i64 n
+  tags_l = array i64 n
+  tags_node = array i64 n
+
+  i = 0
+  while i < n
+    pnode = json_at doc root i
+    if pnode < 0 || (json_kind doc pnode) != (JSON_OBJ)
+      io_write 2 "Invalid post entry\n"
+      exit 1
+    end
+    inode = json_get doc pnode "_id" 3
+    tnode = json_get doc pnode "tags" 4
+    if inode < 0 || (json_kind doc inode) != (JSON_STR) || tnode < 0 || (json_kind doc tnode) != (JSON_ARR)
+      io_write 2 "Post missing string _id or array tags\n"
+      exit 1
+    end
+    obj_p[i] = json_raw_ptr doc pnode
+    obj_l[i] = json_raw_len doc pnode
+    id_p[i] = json_raw_ptr doc inode
+    id_l[i] = json_raw_len doc inode
+    tags_p[i] = json_raw_ptr doc tnode
+    tags_l[i] = json_raw_len doc tnode
+    tags_node[i] = tnode
+    i += 1
+  end
+
+  t0 = clock_ns
+
+  # Build the tag -> post-index CSR index (tags are interned as strings).
+  tag_map = map_new 128
+  tag_counts = vec_new 128
+  tag_start = array i64 (n + 1)
+  post_tag = vec_new (n * 5)
+  keepalive = vec_new 16
+  tag_start[0] = 0
+
+  i = 0
+  while i < n
+    tnode = tags_node[i]
+    cnt = json_len doc tnode
+    j = 0
+    while j < cnt
+      node = json_at doc tnode j
+      if node < 0 || (json_kind doc node) != (JSON_STR)
+        io_write 2 "Post tag must be a string\n"
+        exit 1
+      end
+      tp = json_raw_ptr doc node
+      tl = json_raw_len doc node
+      kp = tp
+      kl = tl
+      if (mem_find_u8 tp tl '\\') >= 0
+        kb = bytes_new (tl + 8)
+        json_as_str doc node kb
+        kp = bytes_ptr kb
+        kl = bytes_len kb
+        vec_push keepalive kb
+      end
+      tid = map_get_i64 tag_map kp kl -1
+      if tid < 0
+        tid = vec_len tag_counts
+        map_set_i64 tag_map kp kl tid
+        vec_push tag_counts 0
+      end
+      vec_push post_tag tid
+      vec_set tag_counts tid ((vec_get tag_counts tid) + 1)
+      j += 1
+    end
+    tag_start[i + 1] = vec_len post_tag
+    i += 1
+  end
+
+  tag_n = vec_len tag_counts
+  offsets = array i64 (tag_n + 1)
+  offsets[0] = 0
+  total = 0
+  t = 0
+  while t < tag_n
+    total += vec_get tag_counts t
+    offsets[t + 1] = total
+    t += 1
+  end
+
+  targets = array i64 total
+  cursors = array i64 tag_n
+  t = 0
+  while t < tag_n
+    cursors[t] = offsets[t]
+    t += 1
+  end
+  i = 0
+  while i < n
+    k = tag_start[i]
+    ke = tag_start[i + 1]
+    while k < ke
+      tid = vec_get post_tag k
+      pos = cursors[tid]
+      targets[pos] = i
+      cursors[tid] = pos + 1
+      k += 1
+    end
+    i += 1
+  end
+
+  counts = array u8 n
+  topc = array i64 5
+  topi = array i64 5
+  related = array i64 (n * 5)
+
+  i = 0
+  while i < n
+    k = tag_start[i]
+    ke = tag_start[i + 1]
+    while k < ke
+      tid = vec_get post_tag k
+      s = offsets[tid]
+      e = offsets[tid + 1]
+      p = s
+      while p < e
+        counts[targets[p]] += 1
+        p += 1
+      end
+      k += 1
+    end
+    counts[i] = 0
+
+    m = 0
+    while m < 5
+      topc[m] = -1
+      topi[m] = 0
+      m += 1
+    end
+    minc = -1
+    j = 0
+    while j < n
+      c = counts[j]
+      counts[j] = 0
+      if j != i && c > minc
+        pos = 4
+        while pos > 0 && topc[pos - 1] < c
+          topc[pos] = topc[pos - 1]
+          topi[pos] = topi[pos - 1]
+          pos -= 1
+        end
+        topc[pos] = c
+        topi[pos] = j
+        minc = topc[4]
+      end
+      j += 1
+    end
+
+    base = i * 5
+    related[base] = topi[0]
+    related[base + 1] = topi[1]
+    related[base + 2] = topi[2]
+    related[base + 3] = topi[3]
+    related[base + 4] = topi[4]
+    i += 1
+  end
+
+  t1 = clock_ns
+  ns = t1 - t0
+  ms_int = ns / 1000000
+  us_frac = (ns % 1000000) / 1000
+  timing = bytes_new 64
+  bytes_push timing "Processing time (w/o IO): "
+  bytes_push_i64 timing ms_int
+  bytes_push_u8 timing '.'
+  if us_frac < 100
+    bytes_push_u8 timing '0'
+  end
+  if us_frac < 10
+    bytes_push_u8 timing '0'
+  end
+  bytes_push_i64 timing us_frac
+  bytes_push timing "ms\n"
+  io_write 1 timing
+
+  out = bytes_new (raw_l * 6 + 1024)
+  bytes_push out "["
+  i = 0
+  while i < n
+    if i > 0
+      bytes_push_u8 out ','
+    end
+    bytes_push out "{\"_id\":\""
+    bytes_push out id_p[i] id_l[i]
+    bytes_push out "\",\"tags\":"
+    bytes_push out tags_p[i] tags_l[i]
+    bytes_push out ",\"related\":["
+    base = i * 5
+    k = 0
+    while k < 5
+      if k > 0
+        bytes_push_u8 out ','
+      end
+      r = related[base + k]
+      bytes_push out obj_p[r] obj_l[r]
+      k += 1
+    end
+    bytes_push out "]}"
+    i += 1
+  end
+  bytes_push out "]\n"
+
+  out_path = bytes_new 64
+  bytes_push out_path "../related_posts_ultra.json"
+  r_w = file_write (bytes_ptr out_path) (bytes_len out_path) (bytes_ptr out) (bytes_len out)
+  if r_w != 0
+    io_write 2 "Failed to write ../related_posts_ultra.json\n"
+    exit 1
+  end

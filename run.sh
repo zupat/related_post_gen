@@ -129,6 +129,16 @@ run_ada() {
         check_output "related_posts_ada.json"
 }
 
+run_ultra() {
+    echo "Running Ultra" &&
+        cd ./ultra &&
+        if [ -z "$appendToFile" ]; then # only build on 5k run
+            ultrac build --native main.ultra -o related
+        fi &&
+        run_command "Ultra" $runs ./related &&
+        check_output "related_posts_ultra.json"
+}
+
 run_go() {
     echo "Running Go" &&
         cd ./go &&
@@ -1350,6 +1360,10 @@ elif [ "$first_arg" = "ada" ]; then
 
     run_ada
 
+elif [ "$first_arg" = "ultra" ]; then
+
+    run_ultra
+
 elif [ "$first_arg" = "all" ]; then
 
     echo -e "Running all\n" &&
@@ -1435,6 +1449,7 @@ elif [ "$first_arg" = "all" ]; then
         run_r || echo -e "\n" &&
         run_r_tabulate || echo -e "\n" &&
         run_haskell || echo -e "\n" &&
+        run_ultra || echo -e "\n" &&
         echo -e "Finished running all\n"
 
 elif [ "$first_arg" = "clean" ]; then
@@ -1463,6 +1478,8 @@ elif [ "$first_arg" = "clean" ]; then
         cd d_con_v2 && rm -f related_concurrent &&
         cd .. &&
         cd c && rm -f related &&
+        cd .. &&
+        cd ultra && rm -f related &&
         cd .. &&
         cd erlang && rm -rf _build/ rebar.lock &&
         cd .. &&
@@ -1508,7 +1525,7 @@ elif [ "$first_arg" = "clean" ]; then
 
 else
 
-    echo "Valid args: go | go_con | go_ho | c | rust | rust_con | d | d_con | r | py | numpy | erlang | cl | numba | numba_con | cr | zig_fast | zig_con | odin | c3 | jq | julia | julia_highly_optimized | julia_con | v | dart | swift | swift_con | node | bun | deno | perry | scriptc | fortran | hare | goose | moonbit | blood | blood_con | flix | nax | copper | haxe | gleam | mojo | java | java_graal | java_graal_con | nim | luajit | lua | fsharp | fsharp_aot | fsharp_con | csharp | csharp_aot | | php | dascript | all | clean. Unknown argument: $first_arg"
+    echo "Valid args: go | go_con | go_ho | c | rust | rust_con | d | d_con | r | py | numpy | erlang | cl | numba | numba_con | cr | zig_fast | zig_con | odin | c3 | jq | julia | julia_highly_optimized | julia_con | v | dart | swift | swift_con | node | bun | deno | perry | scriptc | fortran | hare | goose | moonbit | blood | blood_con | flix | nax | copper | haxe | gleam | mojo | java | java_graal | java_graal_con | nim | luajit | lua | fsharp | fsharp_aot | fsharp_con | csharp | csharp_aot | | php | dascript | ultra | all | clean. Unknown argument: $first_arg"
 
 fi
 

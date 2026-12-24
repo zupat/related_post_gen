@@ -104,6 +104,9 @@ flix/packages.lock
 # Goose
 goose/related
 
+# UltraLang
+ultra/related
+
 # Blood
 blood/related
 blood/.blood/
