@@ -83,7 +83,6 @@ docker run -e TEST_NAME=go -it --rm go_databench
 | C# (JIT) | 20.53 ms | 276.16 ms | 2.17 s | 2.47 s |
 | Nim | 18.34 ms | 251.48 ms | 2.25 s | 2.52 s |
 | Fortran | 14.40 ms | 233.33 ms | 2.29 s | 2.54 s |
-| Goose | 24.05 ms | 334.43 ms | 2.95 s | 3.31 s |
 | F# (JIT) | 24.04 ms | 352.32 ms | 3.06 s | 3.43 s |
 | Java (GraalVM) | 25.00 ms | 356.33 ms | 3.38 s | 3.76 s |
 | Hare | 26.88 ms | 381.67 ms | 3.39 s | 3.80 s |
@@ -91,6 +90,7 @@ docker run -e TEST_NAME=go -it --rm go_databench
 | F# (AOT) | 26.28 ms | 387.39 ms | 3.44 s | 3.85 s |
 | Haskell | 34.04 ms | 437.22 ms | 3.71 s | 4.18 s |
 | Swift | 28.01 ms | 395.84 ms | 3.99 s | 4.41 s |
+| Goose | 32.51 ms | 457.24 ms | 3.96 s | 4.45 s |
 | Common Lisp (SBCL) | 36.00 ms | 470.00 ms | 4.11 s | 4.62 s |
 | Julia | 31.63 ms | 497.78 ms | 4.63 s | 5.16 s |
 | Copper | 38.10 ms | 537.67 ms | 4.74 s | 5.32 s |
@@ -111,6 +111,7 @@ docker run -e TEST_NAME=go -it --rm go_databench
 | Pypy | 86.47 ms | 1.18 s | 10.83 s | 12.09 s |
 | Clojure | 94.30 ms | 1.08 s | 10.98 s | 12.15 s |
 | Ocaml | 90.10 ms | 1.33 s | 11.86 s | 13.28 s |
+| Ultra | 99.93 ms | 1.51 s | 13.28 s | 14.90 s |
 | Nax | 127.90 ms | 1.70 s | 14.89 s | 16.72 s |
 | Lobster (JIT) | 152.55 ms | 2.28 s | 20.55 s | 22.99 s |
 | Racket | 166.72 ms | 2.51 s | 21.78 s | 24.46 s |
@@ -123,6 +124,7 @@ docker run -e TEST_NAME=go -it --rm go_databench
 | Gleam | 793.95 ms | 12.61 s | 173.79 s | 187.19 s |
 | Ruby | 1.18 s | 18.62 s | 170.60 s | 190.41 s |
 | Lua | 1.33 s | 20.73 s | 184.99 s | 207.05 s |
+| R | 2.29 s | 31.20 s | 293.50 s | 326.99 s |
 | Vlang | 654.90 ms | 10.44 s | OOM | N/A |
 
 ### Multicore Results
