@@ -68,8 +68,9 @@ docker run -e TEST_NAME=go -it --rm go_databench
 
 | Language         | Time (5k posts)                       | 20k posts                              | 60k posts                           | Total     |
 | ---------------- | ------------------------------------- | -------------------------------------- | ----------------------------------- | --------- |
-| D (v2) | 13.38 ms | 153.50 ms | $\textsf{\color{lightgreen}1.20 s}$ | 1.36 s |
-| Fortran | $\textsf{\color{lightgreen}11.30 ms}$ | $\textsf{\color{lightgreen}139.00 ms}$ | 1.24 s | 1.39 s |
+| Kova | $\textsf{\color{lightgreen}7.52 ms}$ | $\textsf{\color{lightgreen}63.07 ms}$ | $\textsf{\color{lightgreen}365.89 ms}$ | 436.48 ms |
+| D (v2) | 13.38 ms | 153.50 ms | 1.20 s | 1.36 s |
+| Fortran | 11.30 ms | 139.00 ms | 1.24 s | 1.39 s |
 | Rust | 12.67 ms | 162.05 ms | 1.26 s | 1.43 s |
 | Blood | 12.68 ms | 161.18 ms | 1.27 s | 1.44 s |
 | c3 | 13.40 ms | 176.00 ms | 1.29 s | 1.48 s |
@@ -84,6 +85,7 @@ docker run -e TEST_NAME=go -it --rm go_databench
 | C# (JIT) | 20.53 ms | 276.16 ms | 2.17 s | 2.47 s |
 | Goose | 19.43 ms | 255.80 ms | 2.20 s | 2.48 s |
 | Nim | 18.34 ms | 251.48 ms | 2.25 s | 2.52 s |
+| Osprey | 171.60 ms | 681.67 ms | 2.10 s | 2.96 s |
 | F# (JIT) | 24.04 ms | 352.32 ms | 3.06 s | 3.43 s |
 | Java (GraalVM) | 25.00 ms | 356.33 ms | 3.38 s | 3.76 s |
 | Hare | 26.88 ms | 381.67 ms | 3.39 s | 3.80 s |
