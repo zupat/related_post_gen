@@ -107,6 +107,9 @@ goose/related
 # UltraLang
 ultra/related
 
+# Osprey
+osprey/related
+
 # Blood
 blood/related
 blood/.blood/

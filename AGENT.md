@@ -119,7 +119,7 @@ the whole Dockerfile by `gen_dockerfile.sh`; the old behaviour (merge into a sha
   `crystallang/crystal:1.22.3`, `python:3.15.3-slim`) or `debian:12-slim` + apt/pinned tarball
   (zig 0.17.1, odin dev-2026-12, nim 2.2.16, v 0.5.3, c3 0.8.7, neat 0.7.1,
   hare 0.26.3, goose v2026.6 release tarball, moonbit 1.0.0-rc3, kova 0.2.0,
-  blood 0.0.19, …).
+  osprey 0.51.2, blood 0.0.19, …).
 - Each image must carry the **harness**: `git`, `python3` + `faker`/`nanoid`, GNU `time`,
   `which`, `curl`/`wget`, and (where a runner calls it) `sudo`. It must also end with the
   same tail: `WORKDIR /app`, `VOLUME /results`, the `GIT_*`/`RUN2`/`RUN3`/`TEST_NAME` env,
@@ -379,11 +379,11 @@ dart extract_results.dart results
 
 ## 13. Current state (as of the Debian migration)
 
-- 43 self-contained images, 79 tests, no Arch packages anywhere (includes `ultra`, pinned to UltraLang v0.83.0). `inko` was dropped
+- 44 self-contained images, 80 tests, no Arch packages anywhere (includes `ultra`, pinned to UltraLang v0.83.0, `kova` pinned to Kova v0.2.0, and `osprey`, pinned to Osprey v0.51.2). `inko` was dropped
   (never published, no results file, Arch-AUR-only recipe).
 - Heavy images are `swift`, `dotnet`, `java` (GraalVM + sbt), `base` (Dart SDK + clang).
 - Version pins live in the fragments with comments explaining why (zig, odin, nim, v, c3,
-  neat, ldc, alire, hxcpp, mojo, kova).
+  neat, ldc, alire, hxcpp, mojo, kova, osprey).
 - The Debian migration has **not** been build-tested as a whole; first run will surface
   missing package names. Fix per language — each image is independent.
 - `run.sh` carries two behavioural fixes worth preserving: the absolute results path (for

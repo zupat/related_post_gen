@@ -1,0 +1,331 @@
+// Related posts benchmark for Osprey.
+//
+// Reads ../posts.json, computes the five most related posts for every post by
+// shared tags, and writes ../related_posts_osprey.json.
+//
+// Posts normally carry four or five tags, so each post contributes all of its
+// subsets of up to five tags to a subset index. For a post, looking up its
+// largest subsets finds candidates in descending shared-tag tiers: every
+// candidate in a k-subset bucket shares at least k tags, and a candidate whose
+// intersection has exactly k tags appears in one such bucket. Scanning tiers
+// from largest to smallest and stopping after five distinct candidates
+// therefore yields five highest-scoring posts (ties arbitrary). Posts with
+// more than five tags use a tag inverted index that counts every candidate's
+// exact score.
+
+type RawPost = { tags: List<string>, raw: string }
+type Post = { tags: List<int>, raw: string }
+type Scored = { idx: int, score: int }
+
+fn textOf(json) = match jsonText(json) {
+    Success { value } => value
+    Error { message: _ } => ""
+}
+
+fn extractRaw(json) = match jsonField(json, "_id") {
+    Success { value: idJson } => match jsonText(idJson) {
+        Success { value: _ } => match jsonField(json, "tags") {
+            Success { value: tagsJson } => match tagsJson {
+                JsonArray(items) => match extractTags(items, List()) {
+                    Success { value: tags } => Success {
+                        value: RawPost {
+                            tags: tags,
+                            raw: jsonEncode(json) ?: "{}"
+                        }
+                    }
+                    Error { message: message } => Error { message: message }
+                }
+                _ => Error { message: "post tags must be a JSON array" }
+            }
+            Error { message: message } => Error { message: message }
+        }
+        Error { message: message } => Error { message: message }
+    }
+    Error { message: message } => Error { message: message }
+}
+
+fn extractTags(items, acc) = match items {
+    [] => Success { value: acc }
+    [head, ...tail] => match jsonText(head) {
+        Success { value: tag } => extractTags(tail, listAppend(acc, tag))
+        Error { message: message } => Error { message: message }
+    }
+}
+
+fn extractPosts(items, acc) = match items {
+    [] => Success { value: acc }
+    [head, ...tail] => match extractRaw(head) {
+        Success { value: post } => extractPosts(tail, listAppend(acc, post))
+        Error { message: message } => Error { message: message }
+    }
+}
+
+fn uniqueSorted(xs) = match xs {
+    [] => List()
+    [head, ...tail] => {
+        let rest = uniqueSortedFrom(tail, head)
+        listPrepend(rest, head)
+    }
+}
+
+fn uniqueSortedFrom(xs, previous) = match xs {
+    [] => List()
+    [head, ...tail] => match head == previous {
+        true => uniqueSortedFrom(tail, previous)
+        false => listPrepend(uniqueSortedFrom(tail, head), head)
+    }
+}
+
+fn internTags(posts) = foldList(posts, Map(), fn(table, post) =>
+    foldList(post.tags, table, fn(current, tag) => match mapGet(current, tag) {
+        Success { value: _ } => current
+        Error { message: _ } => mapSet(current, tag, mapLength(current))
+    }))
+
+fn resolvePost(post, tagTable) = {
+    let ids = mapList(post.tags, fn(tag) => mapGet(tagTable, tag) ?: 0)
+    Post { tags: uniqueSorted(listSort(ids)), raw: post.raw }
+}
+
+// Encode a non-empty sorted subset of tag ids as base-1024 digits behind a
+// leading 1, so every subset of up to five ids has one unique 64-bit key.
+// With up to 100 tags all digits fit comfortably and the key cannot wrap.
+fn comboKeys(ids, start, need, key, total, acc) = match need == 0 {
+    true => listPrepend(acc, toString(key))
+    false => match start < total {
+        true => {
+            let id = listGet(ids, start) ?: 0
+            let nextKey = wrapAdd(wrapMul(key, 1024), satAdd(id, 1))
+            let nextStart = satAdd(start, 1)
+            let withMore = comboKeys(ids, nextStart, satSub(need, 1), nextKey, total, acc)
+            comboKeys(ids, nextStart, need, key, total, withMore)
+        }
+        false => acc
+    }
+}
+
+fn keysForSizes(ids, need, total, acc) = match need > 0 {
+    true => keysForSizes(ids, satSub(need, 1), total,
+        comboKeys(ids, 0, need, 1, total, acc))
+    false => acc
+}
+
+fn maxSubset(total) = match total > 5 {
+    true => 5
+    false => total
+}
+
+fn addPostToIndex(index, postIndex, ids, total) = {
+    let keys = keysForSizes(ids, maxSubset(total), total, List())
+    foldList(keys, index, fn(current, key) => {
+        let bucket = mapGet(current, key) ?: List()
+        mapSet(current, key, listPrepend(bucket, postIndex))
+    })
+}
+
+fn takeFromBucket(bucket, self, selected) = match bucket {
+    [] => selected
+    [head, ...tail] => match length(selected) >= 5 {
+        true => selected
+        false => match head == self || listContains(selected, head) {
+            true => takeFromBucket(tail, self, selected)
+            false => takeFromBucket(tail, self, listPrepend(selected, head))
+        }
+    }
+}
+
+fn queryKeys(keys, index, self, selected) = match length(selected) >= 5 {
+    true => selected
+    false => match keys {
+        [] => selected
+        [key, ...rest] => {
+            let bucket = mapGet(index, key) ?: List()
+            queryKeys(rest, index, self, takeFromBucket(bucket, self, selected))
+        }
+    }
+}
+
+fn querySizes(ids, need, total, index, self, selected) = match need > 0 {
+    true => match length(selected) >= 5 {
+        true => selected
+        false => {
+            let keys = comboKeys(ids, 0, need, 1, total, List())
+            let found = queryKeys(keys, index, self, selected)
+            querySizes(ids, satSub(need, 1), total, index, self, found)
+        }
+    }
+    false => selected
+}
+
+fn padSelected(selected, next, self, n) = match length(selected) >= 5 {
+    true => selected
+    false => match next < n {
+        true => match next == self || listContains(selected, next) {
+            true => padSelected(selected, satAdd(next, 1), self, n)
+            false => padSelected(listPrepend(selected, next), satAdd(next, 1), self, n)
+        }
+        false => selected
+    }
+}
+
+fn relatedFor(index, posts, self, n) = {
+    let post = listGet(posts, self) ?: Post { tags: List(), raw: "{}" }
+    let total = length(post.tags)
+    let found = querySizes(post.tags, maxSubset(total), total, index, self, List())
+    padSelected(found, 0, self, n)
+}
+
+fn computeAllSubsets(posts) = {
+    let n = length(posts)
+    let index = fold(range(0, n), Map(), fn(current, i) => {
+        let post = listGet(posts, i) ?: Post { tags: List(), raw: "{}" }
+        addPostToIndex(current, i, post.tags, length(post.tags))
+    })
+    mapList(toList(range(0, n)), fn(i) => relatedFor(index, posts, i, n))
+}
+
+fn widestPost(posts) = foldList(posts, 0, fn(widest, post) => {
+    let count = length(post.tags)
+    match count > widest {
+        true => count
+        false => widest
+    }
+})
+
+// Register every post under each of its tags, for exact general scoring.
+fn buildTagIndex(posts, index, postIndex) = match posts {
+    [] => index
+    [post, ...rest] => {
+        let nextIndex = foldList(post.tags, index, fn(current, tag) => {
+            let key = toString(tag)
+            let bucket = mapGet(current, key) ?: List()
+            mapSet(current, key, listPrepend(bucket, postIndex))
+        })
+        buildTagIndex(rest, nextIndex, satAdd(postIndex, 1))
+    }
+}
+
+// Count how many tags of each candidate are shared with one post.
+fn countBucket(counts, bucket, indexKeys) = match bucket {
+    [] => counts
+    [candidate, ...rest] => {
+        let key = listGet(indexKeys, candidate) ?: "0"
+        let seen = mapGet(counts, key) ?: 0
+        countBucket(mapSet(counts, key, satAdd(seen, 1)), rest, indexKeys)
+    }
+}
+
+fn countShared(counts, tags, tagIndex, indexKeys) = match tags {
+    [] => counts
+    [tag, ...rest] => {
+        let bucket = mapGet(tagIndex, toString(tag)) ?: List()
+        countShared(countBucket(counts, bucket, indexKeys), rest, tagIndex, indexKeys)
+    }
+}
+
+fn insertSorted(top, candidate) = match top {
+    [] => [candidate]
+    [head, ...tail] => match candidate.score > head.score {
+        true => listPrepend(listPrepend(tail, head), candidate)
+        false => listPrepend(insertSorted(tail, candidate), head)
+    }
+}
+
+fn selectFromCounts(keys, counts, self, top) = match keys {
+    [] => top
+    [key, ...rest] => {
+        let candidate = parseInt(key) ?: -1
+        let score = mapGet(counts, key) ?: 0
+        let nextTop = match candidate == self || candidate < 0 || score < 1 {
+            true => top
+            false => listTake(insertSorted(top, Scored { idx: candidate, score: score }), 5)
+        }
+        selectFromCounts(rest, counts, self, nextTop)
+    }
+}
+
+fn relatedGeneral(posts, tagIndex, indexKeys, self, n) = {
+    let post = listGet(posts, self) ?: Post { tags: List(), raw: "{}" }
+    let counts = countShared(Map(), post.tags, tagIndex, indexKeys)
+    let top = selectFromCounts(mapKeys(counts), counts, self, List())
+    let chosen = mapList(top, fn(entry) => entry.idx)
+    padSelected(chosen, 0, self, n)
+}
+
+fn computeAllGeneral(posts) = {
+    let n = length(posts)
+    let tagIndex = buildTagIndex(posts, Map(), 0)
+    let indexKeys = mapList(toList(range(0, n)), fn(i) => toString(i))
+    mapList(toList(range(0, n)), fn(i) => relatedGeneral(posts, tagIndex, indexKeys, i, n))
+}
+
+fn computeAll(posts) = match widestPost(posts) <= 5 {
+    true => computeAllSubsets(posts)
+    false => computeAllGeneral(posts)
+}
+
+fn formatRelated(raws, related) = {
+    let posts = mapList(related, fn(i) => listGet(raws, i) ?: "{}")
+    join(posts, ",")
+}
+
+fn writeResult(related, posts) = {
+    let raws = mapList(posts, fn(post) => post.raw)
+    let parts = mapList(toList(range(0, length(posts))), fn(i) => {
+        let post = listGet(posts, i) ?: Post { tags: List(), raw: "{}" }
+        let own = listGet(related, i) ?: List()
+        let prefix = take(post.raw, satSub(length(post.raw), 1))
+        "${prefix},\"related\":[${formatRelated(raws, own)}]}"
+    })
+    let out = "[" + join(parts, ",\n") + "]"
+    match writeFile("../related_posts_osprey.json", out) {
+        Success { value: _ } => Success { value: 0 }
+        Error { message: message } => Error {
+            message: "failed to write ../related_posts_osprey.json: ${message}"
+        }
+    }
+}
+
+fn run(input) = match jsonDecode(input) {
+    Success { value: root } => match root {
+        JsonArray(items) => match extractPosts(items, List()) {
+            Success { value: rawPosts } => {
+                let tagTable = internTags(rawPosts)
+                let posts = mapList(rawPosts, fn(post) => resolvePost(post, tagTable))
+
+                let t0 = monotonicMillis()
+                let related = computeAll(posts)
+                let t1 = monotonicMillis()
+                print("Processing time (w/o IO): ${satSub(t1, t0)}ms")
+
+                match writeResult(related, posts) {
+                    Success { value: status } => status
+                    Error { message: message } => {
+                        print(message)
+                        1
+                    }
+                }
+            }
+            Error { message: message } => {
+                print("invalid ../posts.json: ${message}")
+                1
+            }
+        }
+        _ => {
+            print("invalid ../posts.json: root must be a JSON array")
+            1
+        }
+    }
+    Error { message: message } => {
+        print("invalid ../posts.json: ${message}")
+        1
+    }
+}
+
+fn main() = match readFile("../posts.json") {
+    Success { value: input } => run(input)
+    Error { message: message } => {
+        print("failed to read ../posts.json: ${message}")
+        1
+    }
+}
