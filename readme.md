@@ -68,9 +68,8 @@ docker run -e TEST_NAME=go -it --rm go_databench
 
 | Language         | Time (5k posts)                       | 20k posts                              | 60k posts                           | Total     |
 | ---------------- | ------------------------------------- | -------------------------------------- | ----------------------------------- | --------- |
-| Kova | $\textsf{\color{lightgreen}7.52 ms}$ | $\textsf{\color{lightgreen}63.07 ms}$ | $\textsf{\color{lightgreen}365.89 ms}$ | 436.48 ms |
-| D (v2) | 13.38 ms | 153.50 ms | 1.20 s | 1.36 s |
-| Fortran | 11.30 ms | 139.00 ms | 1.24 s | 1.39 s |
+| D (v2) | 13.38 ms | 153.50 ms | $\textsf{\color{lightgreen}1.20 s}$ | 1.36 s |
+| Fortran | $\textsf{\color{lightgreen}11.30 ms}$ | $\textsf{\color{lightgreen}139.00 ms}$ | 1.24 s | 1.39 s |
 | Rust | 12.67 ms | 162.05 ms | 1.26 s | 1.43 s |
 | Blood | 12.68 ms | 161.18 ms | 1.27 s | 1.44 s |
 | c3 | 13.40 ms | 176.00 ms | 1.29 s | 1.48 s |
