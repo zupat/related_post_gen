@@ -83,6 +83,7 @@ declare -A NameToImage=(
     ["neat"]="neat"
     ["ada"]="ada"
     ["ultra"]="ultra"
+    ["osprey"]="osprey"
 
 )
 
