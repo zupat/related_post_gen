@@ -1,0 +1,915 @@
+import std
+import std::ascii
+import std::fs
+import std::stdout
+import std::time
+
+const TOP_N: usize = 5
+const INPUT_LIMIT: usize = 512 * 1024 * 1024
+
+struct Post {
+    id_off: usize,
+    id_len: usize,
+    title_off: usize,
+    title_len: usize,
+    tags_off: usize,
+    tags_len: usize,
+}
+
+fn skip_ws(src: String, pos: mut usize) {
+    for pos < src.len() {
+        let b: u8 = src[pos]
+        if b == ' ' || b == '\n' || b == '\r' || b == '\t' {
+            pos.* += 1
+        } else {
+            break
+        }
+    }
+}
+
+fn eat(src: String, pos: mut usize, c: u8) bool {
+    if pos < src.len() && src[pos] == c {
+        pos.* += 1
+        return true
+    }
+    return false
+}
+
+fn hex_digit(b: u8) ?u32 {
+    match b {
+        '0'..='9' => return u32(b - '0')
+        'a'..='f' => return u32(b - 'a') + 10
+        'A'..='F' => return u32(b - 'A') + 10
+        _ => return null
+    }
+}
+
+fn hex4(src: String, pos: mut usize) u32 {
+    var v: u32 = 0
+    for _ in 0..<4 {
+        if pos >= src.len() {
+            panic("unterminated \\u escape in JSON string")
+        }
+        let d: ?u32 = hex_digit(src[pos])
+        if d == null {
+            panic("invalid \\u escape in JSON string")
+        }
+        v = v * 16 + d
+        pos.* += 1
+    }
+    return v
+}
+
+fn parse_unicode(src: String, pos: mut usize) u32 {
+    let hi: u32 = hex4(src, mut pos)
+    if hi >= 0xdc00 && hi <= 0xdfff {
+        panic("invalid surrogate pair in JSON string")
+    }
+    if hi < 0xd800 || hi > 0xdbff {
+        return hi
+    }
+    if !eat(src, mut pos, '\\') || !eat(src, mut pos, 'u') {
+        panic("invalid surrogate pair in JSON string")
+    }
+    let lo: u32 = hex4(src, mut pos)
+    if lo < 0xdc00 || lo > 0xdfff {
+        panic("invalid surrogate pair in JSON string")
+    }
+    return 0x10000 + ((hi - 0xd800) << 10) + (lo - 0xdc00)
+}
+
+fn push_utf8(out: mut String, cp: u32) {
+    if cp < 0x80 {
+        out->push(u8(cp))
+    } else if cp < 0x800 {
+        out->push(u8(0xc0 | (cp >> 6)))
+        out->push(u8(0x80 | (cp & 0x3f)))
+    } else if cp < 0x10000 {
+        out->push(u8(0xe0 | (cp >> 12)))
+        out->push(u8(0x80 | ((cp >> 6) & 0x3f)))
+        out->push(u8(0x80 | (cp & 0x3f)))
+    } else {
+        out->push(u8(0xf0 | (cp >> 18)))
+        out->push(u8(0x80 | ((cp >> 12) & 0x3f)))
+        out->push(u8(0x80 | ((cp >> 6) & 0x3f)))
+        out->push(u8(0x80 | (cp & 0x3f)))
+    }
+}
+
+// Parses a JSON string at pos and appends its unescaped UTF-8 bytes to out.
+fn parse_string_into(src: String, pos: mut usize, out: mut String) {
+    if !eat(src, mut pos, '"') {
+        panic("expected string in JSON input")
+    }
+    for {
+        let start: usize = pos
+        var at: usize = start
+        for at < src.len() {
+            let b: u8 = src[at]
+            if b == '"' || b == '\\' {
+                break
+            }
+            if b < 0x20 {
+                panic("control character in JSON string")
+            }
+            at += 1
+        }
+        if at == src.len() {
+            panic("unterminated JSON string")
+        }
+        if at > start {
+            out->append(src[start..<at])
+        }
+        if src[at] == '"' {
+            pos.* = at + 1
+            return
+        }
+        pos.* = at + 1
+        if pos >= src.len() {
+            panic("unterminated escape in JSON string")
+        }
+        let e: u8 = src[pos]
+        pos.* += 1
+        match e {
+            '"' => out->append("\"")
+            '\\' => out->append("\\")
+            '/' => out->append("/")
+            'b' => out->push(0x08)
+            'f' => out->push(0x0c)
+            'n' => out->append("\n")
+            'r' => out->append("\r")
+            't' => out->append("\t")
+            'u' => {
+                let cp: u32 = parse_unicode(src, mut pos)
+                push_utf8(mut out, cp)
+            }
+            _ => panic("invalid escape in JSON string")
+        }
+    }
+}
+
+fn skip_string(src: String, pos: mut usize) {
+    if !eat(src, mut pos, '"') {
+        panic("expected string in JSON input")
+    }
+    for pos < src.len() {
+        let b: u8 = src[pos]
+        pos.* += 1
+        if b == '"' {
+            return
+        }
+        if b == '\\' {
+            if pos >= src.len() {
+                break
+            }
+            pos.* += 1
+        }
+    }
+    panic("unterminated JSON string")
+}
+
+fn skip_word(src: String, pos: mut usize, word: String) {
+    if pos + word.len() > src.len() || src[pos..<(pos + word.len())] != word {
+        panic("invalid JSON literal")
+    }
+    pos.* += word.len()
+}
+
+fn skip_number(src: String, pos: mut usize) {
+    let start: usize = pos
+    for pos < src.len() {
+        let b: u8 = src[pos]
+        let ok: bool = (
+            (b >= '0' && b <= '9') || b == '-' || b == '+' || b == '.' || b == 'e' || b == 'E'
+        )
+        if !ok {
+            break
+        }
+        pos.* += 1
+    }
+    if pos == start {
+        panic("invalid JSON value")
+    }
+}
+
+fn skip_value(src: String, pos: mut usize) {
+    skip_ws(src, mut pos)
+    if pos >= src.len() {
+        panic("unexpected end of JSON input")
+    }
+    let b: u8 = src[pos]
+    if b == '"' {
+        skip_string(src, mut pos)
+    } else if b == '{' {
+        pos.* += 1
+        skip_ws(src, mut pos)
+        if eat(src, mut pos, '}') {
+            return
+        }
+        for {
+            skip_ws(src, mut pos)
+            skip_string(src, mut pos)
+            skip_ws(src, mut pos)
+            if !eat(src, mut pos, ':') {
+                panic("expected ':' in JSON object")
+            }
+            skip_value(src, mut pos)
+            skip_ws(src, mut pos)
+            if eat(src, mut pos, '}') {
+                return
+            }
+            if !eat(src, mut pos, ',') {
+                panic("expected ',' or '}' in JSON object")
+            }
+        }
+    } else if b == '[' {
+        pos.* += 1
+        skip_ws(src, mut pos)
+        if eat(src, mut pos, ']') {
+            return
+        }
+        for {
+            skip_value(src, mut pos)
+            skip_ws(src, mut pos)
+            if eat(src, mut pos, ']') {
+                return
+            }
+            if !eat(src, mut pos, ',') {
+                panic("expected ',' or ']' in JSON array")
+            }
+        }
+    } else if b == 't' {
+        skip_word(src, mut pos, "true")
+    } else if b == 'f' {
+        skip_word(src, mut pos, "false")
+    } else if b == 'n' {
+        skip_word(src, mut pos, "null")
+    } else if b == '-' || ascii::is_digit(b) {
+        skip_number(src, mut pos)
+    } else {
+        panic("invalid JSON value")
+    }
+}
+
+fn intern_tag(
+    scratch: String,
+    names: mut String,
+    tag_off: mut List<usize>,
+    tag_len: mut List<usize>,
+    tag_map: mut Map<String, u16>,
+) u16 {
+    let found: ?u16 = tag_map.get(scratch)
+    if found != null {
+        return found
+    }
+    let id: u16 = u16(tag_off.len())
+    tag_off->push(names.len())
+    tag_len->push(scratch.len())
+    names->append(scratch)
+    tag_map->put(scratch.clone(), id)
+    return id
+}
+
+fn parse_posts(
+    src: String,
+    names: mut String,
+    post_tags: mut List<u16>,
+    tag_off: mut List<usize>,
+    tag_len: mut List<usize>,
+    tag_map: mut Map<String, u16>,
+) List<Post> {
+    var pos: usize = 0
+    var scratch = ""
+    var posts = List<Post>.new()
+    skip_ws(src, mut pos)
+    if !eat(src, mut pos, '[') {
+        panic("expected JSON array of posts")
+    }
+    skip_ws(src, mut pos)
+    if eat(src, mut pos, ']') {
+        return posts
+    }
+    for {
+        skip_ws(src, mut pos)
+        if !eat(src, mut pos, '{') {
+            panic("expected JSON post object")
+        }
+        var p = Post{
+            id_off: 0,
+            id_len: 0,
+            title_off: 0,
+            title_len: 0,
+            tags_off: post_tags.len(),
+            tags_len: 0,
+        }
+        skip_ws(src, mut pos)
+        if !eat(src, mut pos, '}') {
+            for {
+                skip_ws(src, mut pos)
+                scratch->clear()
+                parse_string_into(src, mut pos, mut scratch)
+                skip_ws(src, mut pos)
+                if !eat(src, mut pos, ':') {
+                    panic("expected ':' in JSON post object")
+                }
+                skip_ws(src, mut pos)
+                if scratch == "_id" {
+                    let off: usize = names.len()
+                    parse_string_into(src, mut pos, mut names)
+                    p.id_off = off
+                    p.id_len = names.len() - off
+                } else if scratch == "title" {
+                    let off: usize = names.len()
+                    parse_string_into(src, mut pos, mut names)
+                    p.title_off = off
+                    p.title_len = names.len() - off
+                } else if scratch == "tags" {
+                    if !eat(src, mut pos, '[') {
+                        panic("expected JSON array of tags")
+                    }
+                    skip_ws(src, mut pos)
+                    if !eat(src, mut pos, ']') {
+                        for {
+                            skip_ws(src, mut pos)
+                            scratch->clear()
+                            parse_string_into(src, mut pos, mut scratch)
+                            let tag: u16 = intern_tag(
+                                scratch,
+                                mut names,
+                                mut tag_off,
+                                mut tag_len,
+                                mut tag_map,
+                            )
+                            post_tags->push(tag)
+                            p.tags_len += 1
+                            skip_ws(src, mut pos)
+                            if eat(src, mut pos, ']') {
+                                break
+                            }
+                            if !eat(src, mut pos, ',') {
+                                panic("expected ',' or ']' in tags array")
+                            }
+                        }
+                    }
+                } else {
+                    skip_value(src, mut pos)
+                }
+                skip_ws(src, mut pos)
+                if eat(src, mut pos, '}') {
+                    break
+                }
+                if !eat(src, mut pos, ',') {
+                    panic("expected ',' or '}' in JSON post object")
+                }
+            }
+        }
+        posts->push(p)
+        skip_ws(src, mut pos)
+        if eat(src, mut pos, ']') {
+            break
+        }
+        if !eat(src, mut pos, ',') {
+            panic("expected ',' or ']' in posts array")
+        }
+    }
+    skip_ws(src, mut pos)
+    if pos < src.len() {
+        panic("trailing data after JSON array")
+    }
+    return posts
+}
+
+// Trailing zero bits of a nonzero u64; used to visit set bits in a candidate mask.
+fn ctz64(x: u64) usize {
+    var v: u64 = x
+    var z: usize = 0
+    if (v & 0xffffffff) == 0 {
+        z += 32
+        v >>= u64(32)
+    }
+    if (v & 0xffff) == 0 {
+        z += 16
+        v >>= u64(16)
+    }
+    if (v & 0xff) == 0 {
+        z += 8
+        v >>= u64(8)
+    }
+    if (v & 0xf) == 0 {
+        z += 4
+        v >>= u64(4)
+    }
+    if (v & 0x3) == 0 {
+        z += 2
+        v >>= u64(2)
+    }
+    if (v & 0x1) == 0 {
+        z += 1
+    }
+    return z
+}
+
+// One bitset of posts per unique tag: bit i of tag t's row is set when post i
+// carries t. Rows are laid out consecutively so each post scans all bitsets in
+// u64-wide chunks.
+fn build_tag_bitsets(
+    posts: List<Post>,
+    post_tags: List<u16>,
+    tag_count: usize,
+    words: usize,
+) List<u64> {
+    var bits: List<u64> = List<u64>.filled(tag_count * words, u64(0))
+    for i in 0..<posts.len() {
+        let p: Post = posts[i]
+        let w: usize = i >> 6
+        let bit: u64 = u64(1) << u64(i & 63)
+        for k in 0..<p.tags_len {
+            let tag: usize = usize(post_tags[p.tags_off + k])
+            let at: usize = tag * words + w
+            bits[at] |= bit
+        }
+    }
+    return bits
+}
+
+// For posts with exactly five tags: add the five per-tag bitset words lane-wise
+// with two full adders, producing three bitplanes (p0/p1/p2) holding each
+// post's shared-tag count in 0..5. A threshold mask selects lanes above the
+// current fifth-best score and only set bits are inserted into the top five.
+// The word operations are scalar u64 bitwise arithmetic (no SIMD vectors).
+fn scan5(
+    bits: List<u64>,
+    words: usize,
+    o0: usize,
+    o1: usize,
+    o2: usize,
+    o3: usize,
+    o4: usize,
+    self_i: usize,
+    n: usize,
+) [TOP_N]u32 {
+    var top_scores: [TOP_N]u8 = [0, 0, 0, 0, 0]
+    var top_idx: [TOP_N]u32 = [0, 0, 0, 0, 0]
+    var min_tags: u8 = 0
+    let self_word: usize = self_i >> 6
+    let self_bit: u64 = u64(1) << u64(self_i & 63)
+
+    for w in 0..<words {
+        if min_tags == 5 {
+            break
+        }
+        let a: u64 = bits[o0 + w]
+        let b: u64 = bits[o1 + w]
+        let c: u64 = bits[o2 + w]
+        let d: u64 = bits[o3 + w]
+        let e: u64 = bits[o4 + w]
+
+        let s1: u64 = (a ^ b) ^ c
+        let c1: u64 = ((a & b) | (a & c)) | (b & c)
+        let p0: u64 = (s1 ^ d) ^ e
+        let c2: u64 = ((s1 & d) | (s1 & e)) | (d & e)
+        let p1: u64 = c1 ^ c2
+        let p2: u64 = c1 & c2
+
+        var hits: u64 = 0
+        if min_tags == 0 {
+            hits = (p0 | p1) | p2
+        } else if min_tags == 1 {
+            hits = p1 | p2
+        } else if min_tags == 2 {
+            hits = p2 | (p1 & p0)
+        } else if min_tags == 3 {
+            hits = p2
+        } else {
+            hits = p2 & p0
+        }
+        if w == self_word {
+            hits &= ~self_bit
+        }
+        for hits != 0 {
+            let bit: usize = ctz64(hits)
+            hits &= hits - u64(1)
+            let q0: u64 = p0 >> u64(bit)
+            let q1: u64 = p1 >> u64(bit)
+            let q2: u64 = p2 >> u64(bit)
+            let count: u8 = u8((q0 & 1) | ((q1 & 1) << 1) | ((q2 & 1) << 2))
+            if count > min_tags {
+                let j: usize = (w << 6) + bit
+                var upper: usize = TOP_N - 1
+                for upper > 0 && count > top_scores[upper - 1] {
+                    top_scores[upper] = top_scores[upper - 1]
+                    top_idx[upper] = top_idx[upper - 1]
+                    upper -= 1
+                }
+                top_scores[upper] = count
+                top_idx[upper] = u32(j)
+                min_tags = top_scores[TOP_N - 1]
+            }
+        }
+    }
+
+    for k in 0..<TOP_N {
+        var valid: bool = top_scores[k] > 0 && usize(top_idx[k]) != self_i
+        if valid {
+            for q in 0..<k {
+                if top_idx[q] == top_idx[k] {
+                    valid = false
+                }
+            }
+        }
+        if !valid {
+            var candidate: usize = 0
+            for candidate < n {
+                if candidate != self_i {
+                    let index: u32 = u32(candidate)
+                    var used: bool = false
+                    for q in 0..<TOP_N {
+                        if q != k && top_idx[q] == index && (top_scores[q] > 0 || q < k) {
+                            used = true
+                        }
+                    }
+                    if !used {
+                        top_idx[k] = index
+                        break
+                    }
+                }
+                candidate += 1
+            }
+        }
+    }
+    return top_idx
+}
+
+// Four-tag counterpart of scan5: one full adder plus one half adder gives the
+// three bitplanes holding counts in 0..4.
+fn scan4(
+    bits: List<u64>,
+    words: usize,
+    o0: usize,
+    o1: usize,
+    o2: usize,
+    o3: usize,
+    self_i: usize,
+    n: usize,
+) [TOP_N]u32 {
+    var top_scores: [TOP_N]u8 = [0, 0, 0, 0, 0]
+    var top_idx: [TOP_N]u32 = [0, 0, 0, 0, 0]
+    var min_tags: u8 = 0
+    let self_word: usize = self_i >> 6
+    let self_bit: u64 = u64(1) << u64(self_i & 63)
+
+    for w in 0..<words {
+        if min_tags == 4 {
+            break
+        }
+        let a: u64 = bits[o0 + w]
+        let b: u64 = bits[o1 + w]
+        let c: u64 = bits[o2 + w]
+        let d: u64 = bits[o3 + w]
+
+        let s1: u64 = (a ^ b) ^ c
+        let c1: u64 = ((a & b) | (a & c)) | (b & c)
+        let p0: u64 = s1 ^ d
+        let p1: u64 = c1 ^ (s1 & d)
+        let p2: u64 = c1 & s1 & d
+
+        var hits: u64 = 0
+        if min_tags == 0 {
+            hits = (p0 | p1) | p2
+        } else if min_tags == 1 {
+            hits = p1 | p2
+        } else if min_tags == 2 {
+            hits = p2 | (p1 & p0)
+        } else if min_tags == 3 {
+            hits = p2
+        }
+        if w == self_word {
+            hits &= ~self_bit
+        }
+        for hits != 0 {
+            let bit: usize = ctz64(hits)
+            hits &= hits - u64(1)
+            let q0: u64 = p0 >> u64(bit)
+            let q1: u64 = p1 >> u64(bit)
+            let q2: u64 = p2 >> u64(bit)
+            let count: u8 = u8((q0 & 1) | ((q1 & 1) << 1) | ((q2 & 1) << 2))
+            if count > min_tags {
+                let j: usize = (w << 6) + bit
+                var upper: usize = TOP_N - 1
+                for upper > 0 && count > top_scores[upper - 1] {
+                    top_scores[upper] = top_scores[upper - 1]
+                    top_idx[upper] = top_idx[upper - 1]
+                    upper -= 1
+                }
+                top_scores[upper] = count
+                top_idx[upper] = u32(j)
+                min_tags = top_scores[TOP_N - 1]
+            }
+        }
+    }
+
+    for k in 0..<TOP_N {
+        var valid: bool = top_scores[k] > 0 && usize(top_idx[k]) != self_i
+        if valid {
+            for q in 0..<k {
+                if top_idx[q] == top_idx[k] {
+                    valid = false
+                }
+            }
+        }
+        if !valid {
+            var candidate: usize = 0
+            for candidate < n {
+                if candidate != self_i {
+                    let index: u32 = u32(candidate)
+                    var used: bool = false
+                    for q in 0..<TOP_N {
+                        if q != k && top_idx[q] == index && (top_scores[q] > 0 || q < k) {
+                            used = true
+                        }
+                    }
+                    if !used {
+                        top_idx[k] = index
+                        break
+                    }
+                }
+                candidate += 1
+            }
+        }
+    }
+    return top_idx
+}
+
+// Fallback for any other number of tags per post: ripple-add each tag bitset
+// word into eight bitplanes (counts up to 255, covering up to 100 tags), then
+// compare the bit-sliced counters against the current threshold.
+fn scan_generic(
+    bits: List<u64>,
+    words: usize,
+    post_tags: List<u16>,
+    off: usize,
+    tag_len: usize,
+    self_i: usize,
+    n: usize,
+) [TOP_N]u32 {
+    var top_scores: [TOP_N]u8 = [0, 0, 0, 0, 0]
+    var top_idx: [TOP_N]u32 = [0, 0, 0, 0, 0]
+    var min_tags: u8 = 0
+    let self_word: usize = self_i >> 6
+    let self_bit: u64 = u64(1) << u64(self_i & 63)
+
+    for w in 0..<words {
+        var planes: [8]u64 = [0, 0, 0, 0, 0, 0, 0, 0]
+        for k in 0..<tag_len {
+            let tag: usize = usize(post_tags[off + k])
+            var carry: u64 = bits[tag * words + w]
+            var plane: usize = 0
+            for carry != 0 && plane < 8 {
+                let next: u64 = planes[plane] & carry
+                planes[plane] ^= carry
+                carry = next
+                plane += 1
+            }
+        }
+        var eq: u64 = ~u64(0)
+        var hits: u64 = 0
+        var bit_index: usize = 8
+        for bit_index > 0 {
+            bit_index -= 1
+            let plane_bits: u64 = planes[bit_index]
+            let threshold_bit: u8 = (min_tags >> u8(bit_index)) & u8(1)
+            if threshold_bit == 0 {
+                hits |= eq & plane_bits
+                eq &= ~plane_bits
+            } else {
+                eq &= plane_bits
+            }
+        }
+        if w == self_word {
+            hits &= ~self_bit
+        }
+        for hits != 0 {
+            let bit: usize = ctz64(hits)
+            hits &= hits - u64(1)
+            var count: u8 = 0
+            for pb in 0..<8 {
+                let bitval: u8 = u8((planes[pb] >> u64(bit)) & u64(1))
+                count |= bitval << u8(pb)
+            }
+            if count > min_tags {
+                let j: usize = (w << 6) + bit
+                var upper: usize = TOP_N - 1
+                for upper > 0 && count > top_scores[upper - 1] {
+                    top_scores[upper] = top_scores[upper - 1]
+                    top_idx[upper] = top_idx[upper - 1]
+                    upper -= 1
+                }
+                top_scores[upper] = count
+                top_idx[upper] = u32(j)
+                min_tags = top_scores[TOP_N - 1]
+            }
+        }
+    }
+
+    for k in 0..<TOP_N {
+        var valid: bool = top_scores[k] > 0 && usize(top_idx[k]) != self_i
+        if valid {
+            for q in 0..<k {
+                if top_idx[q] == top_idx[k] {
+                    valid = false
+                }
+            }
+        }
+        if !valid {
+            var candidate: usize = 0
+            for candidate < n {
+                if candidate != self_i {
+                    let index: u32 = u32(candidate)
+                    var used: bool = false
+                    for q in 0..<TOP_N {
+                        if q != k && top_idx[q] == index && (top_scores[q] > 0 || q < k) {
+                            used = true
+                        }
+                    }
+                    if !used {
+                        top_idx[k] = index
+                        break
+                    }
+                }
+                candidate += 1
+            }
+        }
+    }
+    return top_idx
+}
+
+fn top5(posts: List<Post>, post_tags: List<u16>, bits: List<u64>, words: usize) List<u32> {
+    let n: usize = posts.len()
+    var related: List<u32> = List<u32>.filled(n * TOP_N, 0)
+    for i in 0..<n {
+        let p: Post = posts[i]
+        let off: usize = p.tags_off
+        let idx: [TOP_N]u32
+        if p.tags_len == 5 {
+            let o0: usize = usize(post_tags[off]) * words
+            let o1: usize = usize(post_tags[off + 1]) * words
+            let o2: usize = usize(post_tags[off + 2]) * words
+            let o3: usize = usize(post_tags[off + 3]) * words
+            let o4: usize = usize(post_tags[off + 4]) * words
+            idx = scan5(bits, words, o0, o1, o2, o3, o4, i, n)
+        } else if p.tags_len == 4 {
+            let o0: usize = usize(post_tags[off]) * words
+            let o1: usize = usize(post_tags[off + 1]) * words
+            let o2: usize = usize(post_tags[off + 2]) * words
+            let o3: usize = usize(post_tags[off + 3]) * words
+            idx = scan4(bits, words, o0, o1, o2, o3, i, n)
+        } else {
+            idx = scan_generic(bits, words, post_tags, off, p.tags_len, i, n)
+        }
+        for k in 0..<TOP_N {
+            related[i * TOP_N + k] = idx[k]
+        }
+    }
+    return related
+}
+
+fn write_json_string(out: mut String, names: String, off: usize, len: usize) {
+    let hex = "0123456789abcdef"
+    out->append("\"")
+    let end: usize = off + len
+    var start: usize = off
+    for i in off..<end {
+        let b: u8 = names[i]
+        if b >= 0x20 && b != '"' && b != '\\' {
+            continue
+        }
+        if i > start {
+            out->append(names[start..<i])
+        }
+        match b {
+            '"' => out->append("\\\"")
+            '\\' => out->append("\\\\")
+            '\n' => out->append("\\n")
+            '\r' => out->append("\\r")
+            '\t' => out->append("\\t")
+            0x08 => out->append("\\b")
+            0x0c => out->append("\\f")
+            _ => {
+                out->append("\\u00")
+                out->push(hex[usize(b >> 4)])
+                out->push(hex[usize(b & 0xf)])
+            }
+        }
+        start = i + 1
+    }
+    if end > start {
+        out->append(names[start..<end])
+    }
+    out->append("\"")
+}
+
+fn write_tags(
+    out: mut String,
+    names: String,
+    p: Post,
+    post_tags: List<u16>,
+    tag_off: List<usize>,
+    tag_len: List<usize>,
+) {
+    out->append("[")
+    for k in 0..<p.tags_len {
+        if k > 0 {
+            out->append(",")
+        }
+        let tag: usize = usize(post_tags[p.tags_off + k])
+        write_json_string(mut out, names, tag_off[tag], tag_len[tag])
+    }
+    out->append("]")
+}
+
+fn write_post(
+    out: mut String,
+    names: String,
+    p: Post,
+    post_tags: List<u16>,
+    tag_off: List<usize>,
+    tag_len: List<usize>,
+) {
+    out->append("{\"_id\":")
+    write_json_string(mut out, names, p.id_off, p.id_len)
+    out->append(",\"title\":")
+    write_json_string(mut out, names, p.title_off, p.title_len)
+    out->append(",\"tags\":")
+    write_tags(mut out, names, p, post_tags, tag_off, tag_len)
+    out->append("}")
+}
+
+fn write_output(
+    posts: List<Post>,
+    related: List<u32>,
+    names: String,
+    post_tags: List<u16>,
+    tag_off: List<usize>,
+    tag_len: List<usize>,
+) String {
+    var out = ""
+    out->append("[\n")
+    for i in 0..<posts.len() {
+        if i > 0 {
+            out->append(",\n")
+        }
+        let p: Post = posts[i]
+        out->append("{\"_id\":")
+        write_json_string(mut out, names, p.id_off, p.id_len)
+        out->append(",\"tags\":")
+        write_tags(mut out, names, p, post_tags, tag_off, tag_len)
+        out->append(",\"related\":[")
+        for k in 0..<TOP_N {
+            if k > 0 {
+                out->append(",")
+            }
+            let ri: usize = usize(related[i * TOP_N + k])
+            let rp: Post = posts[ri]
+            write_post(mut out, names, rp, post_tags, tag_off, tag_len)
+        }
+        out->append("]}")
+    }
+    out->append("\n]\n")
+    return out
+}
+
+fn main(io: std::Io) !std::IoError {
+    var file = try fs::FileReader.open("../posts.json", io)
+    let text: String = try file->read_all(INPUT_LIMIT, io)
+
+    var names = ""
+    var post_tags = List<u16>.new()
+    var tag_off = List<usize>.new()
+    var tag_len = List<usize>.new()
+    var tag_map = Map<String, u16>.new()
+    let posts: List<Post> = parse_posts(
+        text,
+        mut names,
+        mut post_tags,
+        mut tag_off,
+        mut tag_len,
+        mut tag_map,
+    )
+
+    let start: std::Instant = time::monotonic(io)
+    let tag_count: usize = tag_off.len()
+    let words: usize = (posts.len() + 63) / 64
+    let bits: List<u64> = build_tag_bitsets(posts, post_tags, tag_count, words)
+    let related: List<u32> = top5(posts, post_tags, bits, words)
+    let end: std::Instant = time::monotonic(io)
+
+    let elapsed_ns: i64 = (end - start) / 1ns
+    let ms_whole: i64 = elapsed_ns / 1_000_000
+    let ms_frac: i64 = (elapsed_ns % 1_000_000) / 1_000
+    try stdout::print("Processing time (w/o IO): ${ms_whole}.${ms_frac:03}ms\n", io)
+
+    let output: String = write_output(posts, related, names, post_tags, tag_off, tag_len)
+    var writer = try fs::FileWriter.open("../related_posts_kova.json", fs::IfExists.Truncate, io)
+    try writer->write(output, io)
+    return
+}
