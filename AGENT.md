@@ -132,7 +132,9 @@ the whole Dockerfile by `gen_dockerfile.sh`; the old behaviour (merge into a sha
   GHC 9.14 + llvm-15 (clang assembles llc output) for the `-fllvm` GHC2024 build).
 
 `docker_run.sh` holds the authoritative `test → image` map (`NameToImage`); `update_results.sh`
-parses it, so keep the `["name"]="image"` formatting.
+parses it, so keep the `["name"]="image"` formatting. It also holds optional
+`TestGroups` aliases that expand a selected test to every published variant
+(`r` runs `r` and `r_tabulate`).
 
 ### Verifying an image change — local Docker first, opt-in Vercel Sandbox fallback
 

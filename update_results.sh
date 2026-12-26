@@ -188,6 +188,13 @@ done < <(sed -n '/declare -A NameToImage=(/,/^)/p' "$REPO_DIR/docker_run.sh" |
 
 [ ${#ALL_TESTS[@]} -gt 0 ] || die "could not read the test list from docker_run.sh"
 
+# groups are optional aliases that expand to several tests (eg. r -> r r_tabulate)
+declare -A TEST_GROUP=()
+while read -r group members; do
+    [ -n "$group" ] && TEST_GROUP["$group"]="$members"
+done < <(sed -n '/declare -A TestGroups=(/,/^)/p' "$REPO_DIR/docker_run.sh" |
+    sed -n 's/^[[:space:]]*\["\([^"]*\)"\]=["]\([^"]*\)["].*$/\1 \2/p')
+
 if [ ${#TESTS[@]} -eq 0 ]; then
     for test_name in "${ALL_TESTS[@]}"; do
         skip=0
@@ -197,6 +204,20 @@ if [ ${#TESTS[@]} -eq 0 ]; then
         [ "$skip" = 1 ] || TESTS+=("$test_name")
     done
 fi
+
+# expand group aliases and drop duplicates (the default list already names
+# every test explicitly, so expansion must not run one twice)
+EXPANDED_TESTS=()
+declare -A SEEN_TESTS=()
+for test_name in "${TESTS[@]}"; do
+    members="${TEST_GROUP[$test_name]:-$test_name}"
+    for member in $members; do
+        [ -n "${SEEN_TESTS[$member]:-}" ] && continue
+        SEEN_TESTS["$member"]=1
+        EXPANDED_TESTS+=("$member")
+    done
+done
+TESTS=("${EXPANDED_TESTS[@]}")
 
 # --exclude always filters, also from an explicit list
 if [ -n "$EXCLUDE_TESTS" ]; then

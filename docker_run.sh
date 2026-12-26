@@ -90,6 +90,12 @@ declare -A NameToImage=(
 
 )
 
+# test groups: selecting a group name runs every test listed, so updating a
+# language refreshes all of its published variants (eg. `r` also runs r_tabulate)
+declare -A TestGroups=(
+    ["r"]="r r_tabulate"
+)
+
 TEST_NAME="$1"
 shift
 
