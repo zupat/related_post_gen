@@ -6,14 +6,14 @@
 //   - Runtime JSON streaming deserialization (`std.encoding.json` + `std.encoding.serde`)
 //   - Formal L0/L1 bounds-check & overflow elimination proved at compile time (`taut check`)
 
-import std.collections as collections
-import std.encoding.json as json
-import std.encoding.serde as serde
-import std.os.env as env
-import std.os.fs as fs
-import std.os.io as io
-import std.text as text
-import std.time as time
+import std.collections
+import std.encoding.json
+import std.encoding.serde
+import std.os.env
+import std.os.fs
+import std.os.io
+import std.text
+import std.time
 
 const TOP_N Int = 5
 const CHUNK_SIZE Int = 64
