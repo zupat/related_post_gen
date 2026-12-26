@@ -46,6 +46,7 @@ declare -A NameToImage=(
     ["haxe"]="haxe"
     ["flix"]="flix"
     ["bun"]="js"
+    ["bun_native"]="js"
     ["java"]="java"
     ["java_con"]="java"
     ["java_graal"]="java"

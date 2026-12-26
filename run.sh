@@ -456,6 +456,16 @@ run_js() {
         check_output "related_posts_$1.json"
 }
 
+run_bun_native() {
+    echo "Running JS (Bun Native)" &&
+        cd ./js &&
+        if [ -z "$appendToFile" ]; then # only build on 5k run
+            bun compile ./bun_native.js --outfile ./related_bun_native
+        fi &&
+        run_command "JS (Bun Native)" $runs ./related_bun_native &&
+        check_output "related_posts_bun_native.json"
+}
+
 run_perry() {
     echo "Running TypeScript (Perry)" &&
         cd ./ts &&
@@ -1160,6 +1170,10 @@ elif [ "$first_arg" = "bun" ]; then
 
     run_js "bun"
 
+elif [ "$first_arg" = "bun_native" ]; then
+
+    run_bun_native
+
 elif [ "$first_arg" = "deno" ]; then
 
     run_js "deno"
@@ -1430,6 +1444,7 @@ elif [ "$first_arg" = "all" ]; then
         run_swift_con || echo -e "\n" &&
         run_js "node" || echo -e "\n" &&
         run_js "bun" || echo -e "\n" &&
+        run_bun_native || echo -e "\n" &&
         run_js "deno" || echo -e "\n" &&
         run_perry || echo -e "\n" &&
         run_scriptc || echo -e "\n" &&
@@ -1527,6 +1542,8 @@ elif [ "$first_arg" = "clean" ]; then
         cd .. &&
         cd ts && rm -f perry_bin related_perry related_scriptc &&
         cd .. &&
+        cd js && rm -f related_bun_native &&
+        cd .. &&
         cd fortran && rm -f related &&
         cd .. &&
         cd hare && rm -f related &&
@@ -1559,7 +1576,7 @@ elif [ "$first_arg" = "clean" ]; then
 
 else
 
-    echo "Valid args: go | go_con | go_ho | c | rust | rust_con | d | d_con | r | py | numpy | erlang | cl | numba | numba_con | cr | zig_fast | zig_con | odin | c3 | jq | julia | julia_highly_optimized | julia_con | v | dart | swift | swift_con | node | bun | deno | perry | scriptc | fortran | hare | goose | moonbit | kova | blood | blood_con | flix | nax | copper | haxe | gleam | mojo | java | java_graal | java_graal_con | nim | luajit | lua | fsharp | fsharp_aot | fsharp_con | csharp | csharp_aot | | php | dascript | ultra | osprey | all | clean. Unknown argument: $first_arg"
+    echo "Valid args: go | go_con | go_ho | c | rust | rust_con | d | d_con | r | py | numpy | erlang | cl | numba | numba_con | cr | zig_fast | zig_con | odin | c3 | jq | julia | julia_highly_optimized | julia_con | v | dart | swift | swift_con | node | bun | bun_native | deno | perry | scriptc | fortran | hare | goose | moonbit | kova | blood | blood_con | flix | nax | copper | haxe | gleam | mojo | java | java_graal | java_graal_con | nim | luajit | lua | fsharp | fsharp_aot | fsharp_con | csharp | csharp_aot | | php | dascript | ultra | osprey | all | clean. Unknown argument: $first_arg"
 
 fi
 
