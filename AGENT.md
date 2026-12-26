@@ -379,7 +379,7 @@ dart extract_results.dart results
 
 ## 13. Current state (as of the Debian migration)
 
-- 44 self-contained images, 81 tests, no Arch packages anywhere (includes `ultra`, pinned to UltraLang v0.83.0, `kova` pinned to Kova v0.2.0, and `osprey`, pinned to Osprey v0.51.2). `inko` was dropped
+- 44 self-contained images, 82 tests, no Arch packages anywhere (includes `ultra`, pinned to UltraLang v0.83.0, `kova` pinned to Kova v0.2.0, and `osprey`, pinned to Osprey v0.51.2). `inko` was dropped
   (never published, no results file, Arch-AUR-only recipe).
 - Heavy images are `swift`, `dotnet`, `java` (GraalVM + sbt), `base` (Dart SDK + clang).
 - Version pins live in the fragments with comments explaining why (zig, odin, nim, v, c3,

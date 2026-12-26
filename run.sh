@@ -466,6 +466,16 @@ run_bun_native() {
         check_output "related_posts_bun_native.json"
 }
 
+run_bun_native_ts() {
+    echo "Running TypeScript (Bun Native)" &&
+        cd ./ts &&
+        if [ -z "$appendToFile" ]; then # only build on 5k run
+            bun compile ./bun_native.ts --outfile ./related_bun_native_ts
+        fi &&
+        run_command "TypeScript (Bun Native)" $runs ./related_bun_native_ts &&
+        check_output "related_posts_bun_native_ts.json"
+}
+
 run_perry() {
     echo "Running TypeScript (Perry)" &&
         cd ./ts &&
@@ -1174,6 +1184,10 @@ elif [ "$first_arg" = "bun_native" ]; then
 
     run_bun_native
 
+elif [ "$first_arg" = "bun_native_ts" ]; then
+
+    run_bun_native_ts
+
 elif [ "$first_arg" = "deno" ]; then
 
     run_js "deno"
@@ -1445,6 +1459,7 @@ elif [ "$first_arg" = "all" ]; then
         run_js "node" || echo -e "\n" &&
         run_js "bun" || echo -e "\n" &&
         run_bun_native || echo -e "\n" &&
+        run_bun_native_ts || echo -e "\n" &&
         run_js "deno" || echo -e "\n" &&
         run_perry || echo -e "\n" &&
         run_scriptc || echo -e "\n" &&
@@ -1540,7 +1555,7 @@ elif [ "$first_arg" = "clean" ]; then
         cd .. &&
         cd zig_con && rm -f main main.o &&
         cd .. &&
-        cd ts && rm -f perry_bin related_perry related_scriptc &&
+        cd ts && rm -f perry_bin related_perry related_scriptc related_bun_native_ts &&
         cd .. &&
         cd js && rm -f related_bun_native &&
         cd .. &&
@@ -1576,7 +1591,7 @@ elif [ "$first_arg" = "clean" ]; then
 
 else
 
-    echo "Valid args: go | go_con | go_ho | c | rust | rust_con | d | d_con | r | py | numpy | erlang | cl | numba | numba_con | cr | zig_fast | zig_con | odin | c3 | jq | julia | julia_highly_optimized | julia_con | v | dart | swift | swift_con | node | bun | bun_native | deno | perry | scriptc | fortran | hare | goose | moonbit | kova | blood | blood_con | flix | nax | copper | haxe | gleam | mojo | java | java_graal | java_graal_con | nim | luajit | lua | fsharp | fsharp_aot | fsharp_con | csharp | csharp_aot | | php | dascript | ultra | osprey | all | clean. Unknown argument: $first_arg"
+    echo "Valid args: go | go_con | go_ho | c | rust | rust_con | d | d_con | r | py | numpy | erlang | cl | numba | numba_con | cr | zig_fast | zig_con | odin | c3 | jq | julia | julia_highly_optimized | julia_con | v | dart | swift | swift_con | node | bun | bun_native | bun_native_ts | deno | perry | scriptc | fortran | hare | goose | moonbit | kova | blood | blood_con | flix | nax | copper | haxe | gleam | mojo | java | java_graal | java_graal_con | nim | luajit | lua | fsharp | fsharp_aot | fsharp_con | csharp | csharp_aot | | php | dascript | ultra | osprey | all | clean. Unknown argument: $first_arg"
 
 fi
 
