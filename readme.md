@@ -117,6 +117,7 @@ docker run -e TEST_NAME=go -it --rm go_databench
 | Lobster (JIT) | 152.55 ms | 2.28 s | 20.55 s | 22.99 s |
 | Racket | 166.72 ms | 2.51 s | 21.78 s | 24.46 s |
 | Typed Racket | 167.70 ms | 2.46 s | 22.34 s | 24.97 s |
+| R (tabulate) | 299.06 ms | 3.04 s | 30.65 s | 34.00 s |
 | LuaJIT (JIT OFF) | 470.18 ms | 7.23 s | 64.28 s | 71.98 s |
 | TypeScript (Perry) | 594.30 ms | 9.08 s | 80.55 s | 90.22 s |
 | PHP | 597.30 ms | 9.35 s | 83.54 s | 93.49 s |
