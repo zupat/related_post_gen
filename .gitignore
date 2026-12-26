@@ -110,6 +110,10 @@ ultra/related
 # Osprey
 osprey/related
 
+# Taut
+taut/related
+taut/.taut/
+
 # Blood
 blood/related
 blood/.blood/
