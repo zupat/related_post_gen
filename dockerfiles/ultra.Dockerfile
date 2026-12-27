@@ -1,7 +1,7 @@
-# Self-contained image: Debian 12 + pinned UltraLang v0.83.0 release.
-# The release tarball ships the native `ultra` CLI and the zero-cc `ultrac`
-# compiler; the pure-UltraLang std library is pinned from the same release tag
-# and exposed through ULTRA_LIB_PATH (the benchmark uses std/json).
+# Self-contained image: Debian 12 + pinned UltraLang v0.89 release.
+# The release tarball ships the native `ultra` CLI, the zero-cc `ultrac`
+# compiler, and the pure-UltraLang std library exposed through ULTRA_LIB_PATH
+# (the benchmark uses std/json).
 FROM debian:12-slim
 
 # benchmark harness
@@ -11,21 +11,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     pip3 install --break-system-packages --no-cache-dir faker nanoid
 
 RUN curl -fsSL \
-        https://github.com/leostera/ultralang/releases/download/v0.83.0/ultralang-linux-x86_64-glibc.tar.gz \
+        https://github.com/leostera/ultralang/releases/download/v0.89/ultralang-linux-x86_64.tar.gz \
         -o /tmp/ultralang.tar.gz && \
     mkdir -p /opt/ultralang && \
     tar -xzf /tmp/ultralang.tar.gz -C /opt/ultralang --strip-components=1 && \
     rm -f /tmp/ultralang.tar.gz && \
     ln -sf /opt/ultralang/bin/ultra /usr/local/bin/ultra && \
     ln -sf /opt/ultralang/bin/ultrac /usr/local/bin/ultrac
-
-RUN curl -fsSL \
-        https://github.com/leostera/ultralang/archive/refs/tags/v0.83.0.tar.gz \
-        -o /tmp/ultralang-src.tar.gz && \
-    tar -xzf /tmp/ultralang-src.tar.gz -C /tmp && \
-    mv /tmp/ultralang-0.83.0/lib /opt/ultralang/lib && \
-    rm -rf /tmp/ultralang-src.tar.gz /tmp/ultralang-0.83.0
-ENV ULTRA_LIB_PATH=/opt/ultralang/lib
+ENV ULTRA_LIB_PATH=/opt/ultralang/share/ultralang/lib
 
 # No #precompile block: this image is added before ultra/ exists on the upstream
 # main branch, so a clone-and-run at image-build time would fail.
