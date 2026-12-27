@@ -1,4 +1,4 @@
-# Self-contained image: Debian 13 + the pinned Blood v0.0.19 Linux release.
+# Self-contained image: Debian 13 + the pinned Blood v0.0.24 Linux release.
 #
 # Blood publishes official prebuilt Linux x86-64 archives containing the compiler
 # binary and its precompiled std-store (which must stay together in the same
@@ -14,8 +14,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     rm -rf /var/lib/apt/lists/* && \
     pip3 install --break-system-packages --no-cache-dir faker nanoid
 
-ARG BLOOD_VERSION=0.0.19
-ARG BLOOD_SHA256=1ed9c1a22f26a5de04901a0cd2ac4e5dc86fc74dc1151231d30cc01f88a1b9c8
+ARG BLOOD_VERSION=0.0.24
+ARG BLOOD_SHA256=e17a873659d8efbc8b772a50fdfda5d4caa34918f03d69b7bbc519028aceda94
 
 ENV PATH=/opt/blood:$PATH
 
