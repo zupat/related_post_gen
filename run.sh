@@ -203,6 +203,16 @@ run_cpp_con() {
         check_output "related_posts_cpp_con.json"
 }
 
+run_x86_asm() {
+    echo "Running x86-64 Assembly" &&
+        cd ./x86_asm &&
+        if [ -z "$appendToFile" ]; then # only build on 5k run
+            g++ -O3 -std=c++20 main.cpp related_x86_64.S -o main
+        fi &&
+        run_command "x86-64 Assembly" $runs ./main &&
+        check_output "related_posts_x86_asm.json"
+}
+
 run_rust() {
     echo "Running Rust" &&
         cd ./rust &&
@@ -1072,6 +1082,10 @@ elif [ "$first_arg" = "cpp_con" ]; then
 
     run_cpp_con
 
+elif [ "$first_arg" = "x86_asm" ]; then
+
+    run_x86_asm
+
 elif [ "$first_arg" = "rust" ]; then
 
     run_rust
@@ -1435,6 +1449,7 @@ elif [ "$first_arg" = "all" ]; then
         run_c || echo -e "\n" &&
         run_cpp || echo -e "\n" &&
         run_cpp_con || echo -e "\n" &&
+        run_x86_asm || echo -e "\n" &&
         run_python || echo -e "\n" &&
         run_pypy || echo -e "\n" &&
         run_python_np || echo -e "\n" &&
