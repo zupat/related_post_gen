@@ -68,9 +68,9 @@ docker run -e TEST_NAME=go -it --rm go_databench
 
 | Language         | Time (5k posts)                       | 20k posts                              | 60k posts                           | Total     |
 | ---------------- | ------------------------------------- | -------------------------------------- | ----------------------------------- | --------- |
-| x86-64 Assembly | $\textsf{\color{lightgreen}9.27 ms}$ | $\textsf{\color{lightgreen}124.99 ms}$ | $\textsf{\color{lightgreen}1.06 s}$ | 1.20 s |
-| D (v2) | 13.38 ms | 153.50 ms | 1.20 s | 1.36 s |
-| Fortran | 11.30 ms | 139.00 ms | 1.24 s | 1.39 s |
+| x86-64 Assembly | 9.27 ms | 124.99 ms | 1.06 s | 1.20 s |
+| D (v2) | 13.38 ms | 153.50 ms | $\textsf{\color{lightgreen}1.20 s}$ | 1.36 s |
+| Fortran | $\textsf{\color{lightgreen}11.30 ms}$ | $\textsf{\color{lightgreen}139.00 ms}$ | 1.24 s | 1.39 s |
 | Rust | 12.67 ms | 162.05 ms | 1.26 s | 1.43 s |
 | c3 | 13.40 ms | 176.00 ms | 1.29 s | 1.48 s |
 | C | 12.79 ms | 173.78 ms | 1.36 s | 1.54 s |

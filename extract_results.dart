@@ -10,6 +10,7 @@ final pTimeRegex = RegExp(
 final tTimeRegex = RegExp(r'Time[^0-9]*([\d.]+ (ms|s))');
 
 const hoNames = {'Julia HO', 'D HO', 'Rust HO', 'Go HO'};
+const baselineName = 'x86-64 Assembly';
 
 const multiCoreHeading = '''
 ### Multicore Results
@@ -121,16 +122,19 @@ void main(List<String> args) {
     return;
   }
 
-  // caclulate min times
-  min5k = sortedScores.fold(
+  // caclulate min times, ignoring the baseline language
+  final highlightScores = sortedScores
+      .where((s) => s.first.name != baselineName)
+      .toList();
+  min5k = highlightScores.fold(
     min5k,
     (min, sc) => sc[0].avgTimeMS() < min ? sc[0].avgTimeMS() : min,
   );
-  min20k = sortedScores.fold(
+  min20k = highlightScores.fold(
     min20k,
     (min, sc) => sc[1].avgTimeMS() < min ? sc[1].avgTimeMS() : min,
   );
-  min60k = sortedScores.fold(
+  min60k = highlightScores.fold(
     min60k,
     (min, sc) => sc[2].avgTimeMS() < min ? sc[2].avgTimeMS() : min,
   );
@@ -281,20 +285,21 @@ extension on List<Score> {
 
     final isConcurrent = name.contains('Concurrent');
     final isHO = hoNames.contains(originalName);
+    final isBaseline = originalName == baselineName;
 
     final min5KToUse = isConcurrent ? con_min5k : (isHO ? ho_min5k : min5k);
     final min20KToUse = isConcurrent ? con_min20k : (isHO ? ho_min20k : min20k);
     final min60KToUse = isConcurrent ? con_min60k : (isHO ? ho_min60k : min60k);
 
-    final fiveKTime = first.avgTimeMS() == min5KToUse
+    final fiveKTime = !isBaseline && first.avgTimeMS() == min5KToUse
         ? '\$\\textsf{\\color{lightgreen}${first.avgTimeString()}}\$'
         : first.avgTimeString();
 
-    final twentyKTime = this[1].avgTimeMS() == min20KToUse
+    final twentyKTime = !isBaseline && this[1].avgTimeMS() == min20KToUse
         ? '\$\\textsf{\\color{lightgreen}${this[1].avgTimeString()}}\$'
         : this[1].avgTimeString();
 
-    final sixtyKTime = this[2].avgTimeMS() == min60KToUse
+    final sixtyKTime = !isBaseline && this[2].avgTimeMS() == min60KToUse
         ? '\$\\textsf{\\color{lightgreen}${this[2].avgTimeString()}}\$'
         : this[2].avgTimeString();
 
