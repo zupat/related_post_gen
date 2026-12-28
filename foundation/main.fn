@@ -1,0 +1,543 @@
+// Foundation implementation of the related posts benchmark.
+//
+// Parses ../posts.json at runtime with std.json's read-only document view,
+// builds one bitset of posts per tag, and finds the top five related posts for
+// each post with bit-sliced shared-tag counters. Writes ../related_posts_foundation.json.
+
+import std.array
+import std.format
+import std.fs
+import std.json
+import std.map
+import std.text
+import std.time
+
+struct Post {
+    id String
+    title String
+    tagStart usize
+    tagLen usize
+}
+
+struct Parsed {
+    posts array.Array<Post>
+    tagNames array.Array<String>
+    postTags array.Array<u16>
+}
+
+fn tokenAt(document json.Document, index u64) json.Token {
+    match document.TokenAt(index) {
+        Some(value): value
+        None: panic("unexpected end of JSON document")
+    }
+}
+
+fn copyTextAt(document json.Document, index u64) String {
+    match document.CopyText(index) {
+        Some(value): value
+        None: panic("expected JSON text")
+    }
+}
+
+fn internTag(
+    $tag String,
+    &tagNames array.Array<String>,
+    &tagMap map.Map<String, u16>
+) u16 {
+    const found = tagMap.Find(tag)
+    match found {
+        Some(at): {
+            const existing = u16.From(at) else {
+                panic("too many unique tags")
+            }
+            existing
+        }
+        None: {
+            const id = u16.From(tagNames.Len()) else {
+                panic("too many unique tags")
+            }
+            tagNames.Push(text.Copy(tag))
+            discard tagMap.Place($tag, id)
+            id
+        }
+    }
+}
+
+fn parsePosts(source String) Parsed {
+    const document = match json.ParseDocument(source) {
+        Some(value): value
+        None: panic("invalid JSON in posts.json")
+    }
+    const root = tokenAt(document, 0)
+    match root.Kind {
+        Array: {}
+        _: panic("posts.json must contain a JSON array")
+    }
+
+    var posts = array.New<Post>()
+    var tagNames = array.New<String>()
+    var tagMap = map.NewText<u16>()
+    var postTags = array.New<u16>()
+
+    var at u64 = 1
+    while at < root.Next {
+        const postToken = tokenAt(document, at)
+        match postToken.Kind {
+            Object: {}
+            _: panic("expected a post object")
+        }
+
+        var id = ""
+        var title = ""
+        var tagLen usize = 0
+        const tagStart = postTags.Len()
+        var field = at + 1
+        while field < postToken.Next {
+            const keyToken = tokenAt(document, field)
+            const key = copyTextAt(document, field)
+            const valueIndex = keyToken.Next
+            const valueToken = tokenAt(document, valueIndex)
+            if key == "_id" {
+                id = copyTextAt(document, valueIndex)
+            } else {
+                if key == "title" {
+                    title = copyTextAt(document, valueIndex)
+                } else {
+                    if key == "tags" {
+                        match valueToken.Kind {
+                            Array: {}
+                            _: panic("post tags must be an array")
+                        }
+                        var tagAt = valueIndex + 1
+                        while tagAt < valueToken.Next {
+                            const tagToken = tokenAt(document, tagAt)
+                            match tagToken.Kind {
+                                Text: {}
+                                _: panic("post tag must be a string")
+                            }
+                            const tag = copyTextAt(document, tagAt)
+                            const id16 = internTag($tag, &tagNames, &tagMap)
+                            postTags.Push(id16)
+                            tagLen += 1
+                            tagAt = tagToken.Next
+                        }
+                    }
+                }
+            }
+            field = valueToken.Next
+        }
+        posts.Push(Post { id = id title = title tagStart = tagStart tagLen = tagLen })
+        at = postToken.Next
+    }
+
+    Parsed { posts = posts tagNames = tagNames postTags = postTags }
+}
+
+// Trailing zero bits of a nonzero u64; used to visit set bits in a candidate mask.
+fn ctz64(value u64) usize {
+    var word = value
+    var zeros usize = 0
+    const low32 u64 = 4294967295
+    const low16 u64 = 65535
+    const low8 u64 = 255
+    const low4 u64 = 15
+    const low2 u64 = 3
+    if (word & low32) == 0 {
+        zeros += 32
+        word >>= 32
+    }
+    if (word & low16) == 0 {
+        zeros += 16
+        word >>= 16
+    }
+    if (word & low8) == 0 {
+        zeros += 8
+        word >>= 8
+    }
+    if (word & low4) == 0 {
+        zeros += 4
+        word >>= 4
+    }
+    if (word & low2) == 0 {
+        zeros += 2
+        word >>= 2
+    }
+    if (word & 1) == 0 {
+        zeros += 1
+    }
+    zeros
+}
+
+fn buildTagBitsets(
+    posts array.Array<Post>,
+    postTags array.Array<u16>,
+    tagCount usize,
+    words usize
+) array.Array<u64> {
+    const total = tagCount * words
+    var tagBits = array.New<u64>()
+    tagBits.Reserve(total)
+    var zero usize = 0
+    while zero < total {
+        tagBits.Push(0)
+        zero += 1
+    }
+    const one u64 = 1
+    var i usize = 0
+    while i < posts.Len() {
+        const tagStart = posts[i].tagStart
+        const tagLen = posts[i].tagLen
+        const wordIndex = i >> 6
+        const bit = one << u64.From(i & 63)
+        var k usize = 0
+        while k < tagLen {
+            const tag = usize.From(postTags[tagStart + k])
+            const at = tag * words + wordIndex
+            tagBits[at] = tagBits[at] | bit
+            k += 1
+        }
+        i += 1
+    }
+    tagBits
+}
+
+fn scanPost(
+    tagBits array.Array<u64>,
+    words usize,
+    postTags array.Array<u16>,
+    off usize,
+    tagLen usize,
+    selfIndex usize,
+    n usize,
+    planeCount u8
+) [5]usize {
+    var topScores [5]u8 = [0, 0, 0, 0, 0]
+    var topIdx [5]usize = [0, 0, 0, 0, 0]
+    var minTags u8 = 0
+    const one u64 = 1
+    const selfWord = selfIndex >> 6
+    const selfBit = one << u64.From(selfIndex & 63)
+    const planesUsed = usize.From(planeCount)
+
+    // Row starts are loop-invariant across all words for this post.
+    var rowOffsets [256]usize = [0; 256]
+    var k usize = 0
+    while k < tagLen {
+        const tag = usize.From(postTags[off + k])
+        rowOffsets[k] = tag * words
+        k += 1
+    }
+
+    var w usize = 0
+    while w < words {
+        var planes [8]u64 = [0, 0, 0, 0, 0, 0, 0, 0]
+        k = 0
+        while k < tagLen {
+            var carry = tagBits[rowOffsets[k] + w]
+            var plane usize = 0
+            while carry != 0 && plane < planesUsed {
+                const next = planes[plane] & carry
+                planes[plane] = planes[plane] ^ carry
+                carry = next
+                plane += 1
+            }
+            k += 1
+        }
+
+        var eq u64 = 18446744073709551615
+        var hits u64 = 0
+        var bitIndex u8 = planeCount
+        while bitIndex > 0 {
+            bitIndex -= 1
+            const planeBits = planes[usize.From(bitIndex)]
+            const thresholdBit = (minTags >> bitIndex) & 1
+            if thresholdBit == 0 {
+                hits = hits | (eq & planeBits)
+                eq = eq & ~planeBits
+            } else {
+                eq = eq & planeBits
+            }
+        }
+        if w == selfWord {
+            hits = hits & ~selfBit
+        }
+
+        while hits != 0 {
+            const bit = ctz64(hits)
+            hits = hits & (hits - 1)
+            const shift = u64.From(bit)
+            var count u8 = 0
+            if ((planes[0] >> shift) & 1) != 0 { count = count | 1 }
+            if planeCount > 1 && ((planes[1] >> shift) & 1) != 0 { count = count | 2 }
+            if planeCount > 2 && ((planes[2] >> shift) & 1) != 0 { count = count | 4 }
+            if planeCount > 3 && ((planes[3] >> shift) & 1) != 0 { count = count | 8 }
+            if planeCount > 4 && ((planes[4] >> shift) & 1) != 0 { count = count | 16 }
+            if planeCount > 5 && ((planes[5] >> shift) & 1) != 0 { count = count | 32 }
+            if planeCount > 6 && ((planes[6] >> shift) & 1) != 0 { count = count | 64 }
+            if planeCount > 7 && ((planes[7] >> shift) & 1) != 0 { count = count | 128 }
+            if count > minTags {
+                const j = (w << 6) + bit
+                var upper usize = 4
+                while upper > 0 && count > topScores[upper - 1] {
+                    topScores[upper] = topScores[upper - 1]
+                    topIdx[upper] = topIdx[upper - 1]
+                    upper -= 1
+                }
+                topScores[upper] = count
+                topIdx[upper] = j
+                minTags = topScores[4]
+            }
+        }
+        w += 1
+    }
+
+    var slot usize = 0
+    while slot < 5 {
+        var valid = topScores[slot] > 0 && topIdx[slot] != selfIndex
+        if valid {
+            var q usize = 0
+            while q < slot {
+                if topIdx[q] == topIdx[slot] {
+                    valid = false
+                }
+                q += 1
+            }
+        }
+        if !valid {
+            var candidate usize = 0
+            var found = false
+            while candidate < n && !found {
+                if candidate != selfIndex {
+                    var used = false
+                    var q usize = 0
+                    while q < 5 {
+                        if q != slot && topIdx[q] == candidate &&
+                            (topScores[q] > 0 || q < slot) {
+                            used = true
+                        }
+                        q += 1
+                    }
+                    if !used {
+                        topIdx[slot] = candidate
+                        found = true
+                    }
+                }
+                if !found { candidate += 1 }
+            }
+        }
+        slot += 1
+    }
+    topIdx
+}
+
+fn top5(
+    posts array.Array<Post>,
+    postTags array.Array<u16>,
+    tagBits array.Array<u64>,
+    words usize
+) array.Array<usize> {
+    const n = posts.Len()
+    var maxTagLen usize = 0
+    var index usize = 0
+    while index < n {
+        const length = posts[index].tagLen
+        if length > maxTagLen { maxTagLen = length }
+        index += 1
+    }
+    if maxTagLen > 255 { panic("post has more than 255 tags") }
+    var planeCount u8 = 1
+    var capacity u16 = 2
+    while usize.From(capacity) <= maxTagLen {
+        planeCount += 1
+        capacity *= 2
+    }
+    var related = array.New<usize>()
+    related.Reserve(n * 5)
+    var i usize = 0
+    while i < n {
+        const idx = scanPost(
+            tagBits, words, postTags, posts[i].tagStart, posts[i].tagLen, i, n, planeCount)
+        var k usize = 0
+        while k < 5 {
+            related.Push(idx[k])
+            k += 1
+        }
+        i += 1
+    }
+    related
+}
+
+fn put(&out text.Builder, value String) void {
+    const written = out.Write(value) else error {
+        discard error
+        panic("cannot append to the JSON builder")
+    }
+    if !written { panic("cannot append to the JSON builder") }
+}
+
+fn writeJsonString(&out text.Builder, value String) void {
+    put(&out, "\"")
+    const length = text.ByteLen(value)
+    const hex = "0123456789abcdef"
+    var segment u64 = 0
+    var offset u64 = 0
+    while offset < length {
+        const byte = text.ByteAt(value, offset) else {
+            panic("byte outside text")
+        }
+        if byte == 34 || byte == 92 || byte < 32 {
+            if offset > segment {
+                const part = text.Slice(value, segment, offset) else {
+                    panic("invalid text boundary")
+                }
+                put(&out, part)
+            }
+            if byte == 34 {
+                put(&out, "\\\"")
+            } else {
+                if byte == 92 {
+                    put(&out, "\\\\")
+                } else {
+                    if byte == 10 {
+                        put(&out, "\\n")
+                    } else {
+                        if byte == 13 {
+                            put(&out, "\\r")
+                        } else {
+                            if byte == 9 {
+                                put(&out, "\\t")
+                            } else {
+                                if byte == 8 {
+                                    put(&out, "\\b")
+                                } else {
+                                    if byte == 12 {
+                                        put(&out, "\\f")
+                                    } else {
+                                        const high = text.Slice(hex, byte >> 4, (byte >> 4) + 1) else {
+                                            panic("cannot slice hex digits")
+                                        }
+                                        const low = text.Slice(hex, byte & 15, (byte & 15) + 1) else {
+                                            panic("cannot slice hex digits")
+                                        }
+                                        put(&out, "\\u00" + high + low)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            segment = offset + 1
+        }
+        offset += 1
+    }
+    if length > segment {
+        const tail = text.Slice(value, segment, length) else {
+            panic("invalid text boundary")
+        }
+        put(&out, tail)
+    }
+    put(&out, "\"")
+}
+
+fn writeTags(
+    &out text.Builder,
+    post Post,
+    postTags array.Array<u16>,
+    tagNames array.Array<String>
+) void {
+    put(&out, "[")
+    var k usize = 0
+    while k < post.tagLen {
+        if k > 0 { put(&out, ",") }
+        const tag = usize.From(postTags[post.tagStart + k])
+        writeJsonString(&out, tagNames[tag])
+        k += 1
+    }
+    put(&out, "]")
+}
+
+fn writePost(
+    &out text.Builder,
+    post Post,
+    postTags array.Array<u16>,
+    tagNames array.Array<String>
+) void {
+    put(&out, "{\"_id\":")
+    writeJsonString(&out, post.id)
+    put(&out, ",\"title\":")
+    writeJsonString(&out, post.title)
+    put(&out, ",\"tags\":")
+    writeTags(&out, post, postTags, tagNames)
+    put(&out, "}")
+}
+
+fn writeOutput(
+    posts array.Array<Post>,
+    related array.Array<usize>,
+    postTags array.Array<u16>,
+    tagNames array.Array<String>
+) String {
+    var builder = text.NewBuilder()
+    put(&builder, "[\n")
+    var i usize = 0
+    while i < posts.Len() {
+        if i > 0 { put(&builder, ",\n") }
+        put(&builder, "{\"_id\":")
+        writeJsonString(&builder, posts[i].id)
+        put(&builder, ",\"tags\":")
+        writeTags(&builder, posts[i], postTags, tagNames)
+        put(&builder, ",\"related\":[")
+        var k usize = 0
+        while k < 5 {
+            if k > 0 { put(&builder, ",") }
+            const ri = related[i * 5 + k]
+            writePost(&builder, posts[ri], postTags, tagNames)
+            k += 1
+        }
+        put(&builder, "]}")
+        i += 1
+    }
+    put(&builder, "\n]\n")
+    const content = builder.Finish() else error {
+        discard error
+        panic("cannot finish the JSON builder")
+    }
+    content
+}
+
+fn timingText(elapsedNs u64) String {
+    const whole = elapsedNs / 1000000
+    const fraction = (elapsedNs % 1000000) / 1000
+    var out = format.U64(whole) + "."
+    if fraction < 100 { out += "0" }
+    if fraction < 10 { out += "0" }
+    out + format.U64(fraction) + "ms"
+}
+
+fn main() i32 {
+    const source = fs.ReadTextSync("../posts.json", 536870912) else error {
+        discard error
+        print("Cannot read ../posts.json")
+        return 1
+    }
+    const Parsed { posts tagNames postTags } = parsePosts(source)
+
+    const start = time.MonotonicNow()
+    const tagCount = tagNames.Len()
+    const words = (posts.Len() + 63) / 64
+    const tagBits = buildTagBitsets(posts, postTags, tagCount, words)
+    const related = top5(posts, postTags, tagBits, words)
+    const end = time.MonotonicNow()
+    const elapsed = end.Nanoseconds() - start.Nanoseconds()
+
+    print("Processing time (w/o IO): " + timingText(elapsed))
+
+    const output = writeOutput(posts, related, postTags, tagNames)
+    fs.WriteTextAtomic("../related_posts_foundation.json", output, 1073741824) else error {
+        discard error
+        print("Cannot write ../related_posts_foundation.json")
+        return 1
+    }
+    0
+}
