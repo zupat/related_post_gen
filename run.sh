@@ -149,6 +149,16 @@ run_osprey() {
         check_output "related_posts_osprey.json"
 }
 
+run_foundation() {
+    echo "Running Foundation" &&
+        cd ./foundation &&
+        if [ -z "$appendToFile" ]; then # only build on 5k run
+            foundationc build main.fn -o related
+        fi &&
+        run_command "Foundation" $runs ./related &&
+        check_output "related_posts_foundation.json"
+}
+
 run_go() {
     echo "Running Go" &&
         cd ./go &&
@@ -1434,6 +1444,10 @@ elif [ "$first_arg" = "osprey" ]; then
 
     run_osprey
 
+elif [ "$first_arg" = "foundation" ]; then
+
+    run_foundation
+
 elif [ "$first_arg" = "all" ]; then
 
     echo -e "Running all\n" &&
@@ -1525,6 +1539,7 @@ elif [ "$first_arg" = "all" ]; then
         run_haskell || echo -e "\n" &&
         run_ultra || echo -e "\n" &&
         run_osprey || echo -e "\n" &&
+        run_foundation || echo -e "\n" &&
         echo -e "Finished running all\n"
 
 elif [ "$first_arg" = "clean" ]; then
@@ -1557,6 +1572,8 @@ elif [ "$first_arg" = "clean" ]; then
         cd ultra && rm -f related &&
         cd .. &&
         cd osprey && rm -f related &&
+        cd .. &&
+        cd foundation && rm -f related &&
         cd .. &&
         cd erlang && rm -rf _build/ rebar.lock &&
         cd .. &&
@@ -1606,7 +1623,7 @@ elif [ "$first_arg" = "clean" ]; then
 
 else
 
-    echo "Valid args: go | go_con | go_ho | c | rust | rust_con | d | d_con | r | py | numpy | erlang | cl | numba | numba_con | cr | zig_fast | zig_con | odin | c3 | jq | julia | julia_highly_optimized | julia_con | v | dart | swift | swift_con | node | bun | bun_native | bun_native_ts | deno | perry | scriptc | fortran | hare | goose | moonbit | kova | blood | blood_con | flix | nax | copper | haxe | gleam | mojo | java | java_graal | java_graal_con | nim | luajit | lua | fsharp | fsharp_aot | fsharp_con | csharp | csharp_aot | | php | dascript | ultra | osprey | all | clean. Unknown argument: $first_arg"
+    echo "Valid args: go | go_con | go_ho | c | rust | rust_con | d | d_con | r | py | numpy | erlang | cl | numba | numba_con | cr | zig_fast | zig_con | odin | c3 | jq | julia | julia_highly_optimized | julia_con | v | dart | swift | swift_con | node | bun | bun_native | bun_native_ts | deno | perry | scriptc | fortran | hare | goose | moonbit | kova | blood | blood_con | flix | nax | copper | haxe | gleam | mojo | java | java_graal | java_graal_con | nim | luajit | lua | fsharp | fsharp_aot | fsharp_con | csharp | csharp_aot | | php | dascript | ultra | osprey | foundation | all | clean. Unknown argument: $first_arg"
 
 fi
 
