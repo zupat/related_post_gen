@@ -149,6 +149,16 @@ run_osprey() {
         check_output "related_posts_osprey.json"
 }
 
+run_foundation() {
+    echo "Running Foundation" &&
+        cd ./foundation &&
+        if [ -z "$appendToFile" ]; then # only build on 5k run
+            foundationc build main.fn -o related
+        fi &&
+        run_command "Foundation" $runs ./related &&
+        check_output "related_posts_foundation.json"
+}
+
 run_taut() {
     echo "Running Taut" &&
         cd ./taut &&
@@ -211,6 +221,16 @@ run_cpp_con() {
         fi &&
         run_command "C++ Concurrent" $runs ./main_con &&
         check_output "related_posts_cpp_con.json"
+}
+
+run_x86_asm() {
+    echo "Running x86-64 Assembly" &&
+        cd ./x86_asm &&
+        if [ -z "$appendToFile" ]; then # only build on 5k run
+            g++ -O3 -std=c++20 main.cpp related_x86_64.S -o main
+        fi &&
+        run_command "x86-64 Assembly" $runs ./main &&
+        check_output "related_posts_x86_asm.json"
 }
 
 run_rust() {
@@ -1082,6 +1102,10 @@ elif [ "$first_arg" = "cpp_con" ]; then
 
     run_cpp_con
 
+elif [ "$first_arg" = "x86_asm" ]; then
+
+    run_x86_asm
+
 elif [ "$first_arg" = "rust" ]; then
 
     run_rust
@@ -1430,6 +1454,10 @@ elif [ "$first_arg" = "osprey" ]; then
 
     run_osprey
 
+elif [ "$first_arg" = "foundation" ]; then
+
+    run_foundation
+
 elif [ "$first_arg" = "taut" ]; then
 
     run_taut
@@ -1449,6 +1477,7 @@ elif [ "$first_arg" = "all" ]; then
         run_c || echo -e "\n" &&
         run_cpp || echo -e "\n" &&
         run_cpp_con || echo -e "\n" &&
+        run_x86_asm || echo -e "\n" &&
         run_python || echo -e "\n" &&
         run_pypy || echo -e "\n" &&
         run_python_np || echo -e "\n" &&
@@ -1524,6 +1553,7 @@ elif [ "$first_arg" = "all" ]; then
         run_haskell || echo -e "\n" &&
         run_ultra || echo -e "\n" &&
         run_osprey || echo -e "\n" &&
+        run_foundation || echo -e "\n" &&
         run_taut || echo -e "\n" &&
         echo -e "Finished running all\n"
 
@@ -1557,6 +1587,8 @@ elif [ "$first_arg" = "clean" ]; then
         cd ultra && rm -f related &&
         cd .. &&
         cd osprey && rm -f related &&
+        cd .. &&
+        cd foundation && rm -f related &&
         cd .. &&
         cd taut && rm -f related && rm -rf .taut &&
         cd .. &&
@@ -1608,7 +1640,7 @@ elif [ "$first_arg" = "clean" ]; then
 
 else
 
-    echo "Valid args: go | go_con | go_ho | c | rust | rust_con | d | d_con | r | py | numpy | erlang | cl | numba | numba_con | cr | zig_fast | zig_con | odin | c3 | jq | julia | julia_highly_optimized | julia_con | v | dart | swift | swift_con | node | bun | bun_native | bun_native_ts | deno | perry | scriptc | fortran | hare | goose | moonbit | kova | blood | blood_con | flix | nax | copper | haxe | gleam | mojo | java | java_graal | java_graal_con | nim | luajit | lua | fsharp | fsharp_aot | fsharp_con | csharp | csharp_aot | | php | dascript | ultra | osprey | taut | all | clean. Unknown argument: $first_arg"
+    echo "Valid args: go | go_con | go_ho | c | rust | rust_con | d | d_con | r | py | numpy | erlang | cl | numba | numba_con | cr | zig_fast | zig_con | odin | c3 | jq | julia | julia_highly_optimized | julia_con | v | dart | swift | swift_con | node | bun | bun_native | bun_native_ts | deno | perry | scriptc | fortran | hare | goose | moonbit | kova | blood | blood_con | flix | nax | copper | haxe | gleam | mojo | java | java_graal | java_graal_con | nim | luajit | lua | fsharp | fsharp_aot | fsharp_con | csharp | csharp_aot | | php | dascript | ultra | osprey | foundation | taut | all | clean. Unknown argument: $first_arg" 
 
 fi
 

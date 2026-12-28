@@ -9,6 +9,7 @@ declare -A NameToImage=(
     ["c"]="base"
     ["cpp"]="base"
     ["cpp_con"]="base"
+    ["x86_asm"]="base"
     ["rust"]="rust"
     ["rust_con"]="rust"
     ["rust_ho"]="rust"
@@ -87,6 +88,7 @@ declare -A NameToImage=(
     ["ada"]="ada"
     ["ultra"]="ultra"
     ["osprey"]="osprey"
+    ["foundation"]="foundation"
     ["taut"]="taut"
 
 )

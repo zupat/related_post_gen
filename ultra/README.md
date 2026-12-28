@@ -1,6 +1,6 @@
 # UltraLang
 
-Single-threaded UltraLang v0.83.0 implementation of the related-posts benchmark.
+Single-threaded UltraLang v0.89 implementation of the related-posts benchmark.
 It parses `../posts.json` at runtime with the pure-Ultra `std/json` library, builds
 a tag -> post-index index, computes the top 5 related posts by shared tag count,
 and writes `../related_posts_ultra.json` as raw source slices from the parsed
@@ -13,8 +13,8 @@ ultrac build --native main.ultra -o related
 ./related
 ```
 
-`ULTRA_LIB_PATH` must point at an UltraLang v0.83.0 `lib/` directory (the image
-sets it to `/opt/ultralang/lib`).
+`ULTRA_LIB_PATH` must point at an UltraLang v0.89 `lib/` directory (the image
+sets it to `/opt/ultralang/share/ultralang/lib`).
 
 ## Pitfalls / notes
 
@@ -22,9 +22,9 @@ sets it to `/opt/ultralang/lib`).
   ~17 MB runtime/JIT artifact with much slower execution (5k took multiple
   seconds); `ultrac build --native` emits a ~88 KB standalone static ELF and
   runs in milliseconds.
-- **The release tarball has binaries but no standard library.** The Dockerfile
-  extracts the pinned release binaries and separately fetches the matching
-  `v0.83.0` source `lib/` into `/opt/ultralang/lib`.
+- **The v0.89 release tarball bundles the standard library.** It ships the
+  pinned release binaries and `share/ultralang/lib`; no separate source fetch is
+  needed (v0.83 did not bundle `lib/`).
 - **No `#precompile` block in the image yet.** The upstream `main` branch does
   not contain `ultra/` until this PR is merged, so a clone-and-run precompile
   step would fail during image build.

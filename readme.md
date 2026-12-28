@@ -68,17 +68,19 @@ docker run -e TEST_NAME=go -it --rm go_databench
 
 | Language         | Time (5k posts)                       | 20k posts                              | 60k posts                           | Total     |
 | ---------------- | ------------------------------------- | -------------------------------------- | ----------------------------------- | --------- |
+| x86-64 Assembly | 9.27 ms | 124.99 ms | 1.06 s | 1.20 s |
 | D (v2) | 13.38 ms | 153.50 ms | $\textsf{\color{lightgreen}1.20 s}$ | 1.36 s |
 | Fortran | $\textsf{\color{lightgreen}11.30 ms}$ | $\textsf{\color{lightgreen}139.00 ms}$ | 1.24 s | 1.39 s |
 | Rust | 12.67 ms | 162.05 ms | 1.26 s | 1.43 s |
-| Blood | 12.68 ms | 161.18 ms | 1.27 s | 1.44 s |
 | c3 | 13.40 ms | 176.00 ms | 1.29 s | 1.48 s |
 | C | 12.79 ms | 173.78 ms | 1.36 s | 1.54 s |
 | C++ | 14.00 ms | 161.67 ms | 1.37 s | 1.55 s |
+| Blood | 12.67 ms | 157.98 ms | 1.43 s | 1.60 s |
 | Zig | 14.20 ms | 168.67 ms | 1.42 s | 1.60 s |
 | Odin | 14.38 ms | 178.97 ms | 1.43 s | 1.62 s |
 | Go | 16.66 ms | 233.08 ms | 1.96 s | 2.21 s |
 | D | 18.76 ms | 236.75 ms | 1.98 s | 2.24 s |
+| Kova | 22.92 ms | 256.96 ms | 2.06 s | 2.34 s |
 | Neat | 21.99 ms | 260.59 ms | 2.16 s | 2.45 s |
 | C# (AOT) | 18.68 ms | 255.26 ms | 2.20 s | 2.47 s |
 | C# (JIT) | 20.53 ms | 276.16 ms | 2.17 s | 2.47 s |
@@ -94,6 +96,7 @@ docker run -e TEST_NAME=go -it --rm go_databench
 | Swift | 28.01 ms | 395.84 ms | 3.99 s | 4.41 s |
 | Common Lisp (SBCL) | 36.00 ms | 470.00 ms | 4.11 s | 4.62 s |
 | Julia | 31.63 ms | 497.78 ms | 4.63 s | 5.16 s |
+| Ultra | 33.27 ms | 508.33 ms | 4.73 s | 5.27 s |
 | Copper | 38.10 ms | 537.67 ms | 4.74 s | 5.32 s |
 | TypeScript (scriptc) | 40.70 ms | 572.00 ms | 5.04 s | 5.65 s |
 | Numba | 49.71 ms | 619.20 ms | 5.00 s | 5.66 s |
@@ -102,6 +105,7 @@ docker run -e TEST_NAME=go -it --rm go_databench
 | Scala Native | 65.80 ms | 751.67 ms | 6.22 s | 7.04 s |
 | Dart VM | 62.50 ms | 554.00 ms | 7.08 s | 7.69 s |
 | Ada | 59.08 ms | 802.16 ms | 6.90 s | 7.76 s |
+| TypeScript (Bun Native) | 54.40 ms | 804.33 ms | 7.37 s | 8.22 s |
 | JS (Bun) | 70.60 ms | 904.67 ms | 7.86 s | 8.83 s |
 | Dart AOT | 60.80 ms | 898.00 ms | 7.97 s | 8.93 s |
 | LuaJIT | 85.55 ms | 931.89 ms | 8.28 s | 9.30 s |
@@ -112,11 +116,12 @@ docker run -e TEST_NAME=go -it --rm go_databench
 | Pypy | 86.47 ms | 1.18 s | 10.83 s | 12.09 s |
 | Clojure | 94.30 ms | 1.08 s | 10.98 s | 12.15 s |
 | Ocaml | 90.10 ms | 1.33 s | 11.86 s | 13.28 s |
-| Ultra | 97.39 ms | 1.45 s | 12.89 s | 14.44 s |
+| JS (Bun Native) | 101.30 ms | 1.54 s | 14.02 s | 15.66 s |
 | Nax | 127.90 ms | 1.70 s | 14.89 s | 16.72 s |
 | Lobster (JIT) | 152.55 ms | 2.28 s | 20.55 s | 22.99 s |
 | Racket | 166.72 ms | 2.51 s | 21.78 s | 24.46 s |
 | Typed Racket | 167.70 ms | 2.46 s | 22.34 s | 24.97 s |
+| R (tabulate) | 380.07 ms | 3.45 s | 32.23 s | 36.06 s |
 | LuaJIT (JIT OFF) | 470.18 ms | 7.23 s | 64.28 s | 71.98 s |
 | TypeScript (Perry) | 594.30 ms | 9.08 s | 80.55 s | 90.22 s |
 | PHP | 597.30 ms | 9.35 s | 83.54 s | 93.49 s |
