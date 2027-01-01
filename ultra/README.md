@@ -32,7 +32,7 @@ sets it to `/opt/ultralang/share/ultralang/lib`).
   array, and post object slices and writes them back inside the result object.
   This preserves UTF-8/escapes without re-encoding; escaped tag keys are
   canonicalised only for map lookup.
-- **Timing line format matters.** `extract_results.dart` only accepts `ms`,
+- **Timing line format matters.** `extract_results.py` only accepts `ms`,
   `s`, or `milliseconds` after `Processing time (w/o IO):`; printing `us`
   would not be extracted.
 - **Performance is compiler-bound, not algorithm-bound.** The algorithm matches

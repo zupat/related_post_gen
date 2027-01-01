@@ -22,7 +22,7 @@ verify.py                  →  compares against correct_related.json
 raw_results_<test>.md      →  one file per test, three sections (5k, 20k, 60k),
                               each holding the "Processing time (w/o IO)" lines
 results/                   →  all raw_results_*.md (committed; the raw data linked from the readme)
-extract_results.dart       →  rewrites the three tables in readme.md
+extract_results.py       →  rewrites the three tables in readme.md
 update_results.sh          →  orchestrates all of the above in docker images and opens the PR
 ```
 
@@ -45,7 +45,7 @@ Published numbers are machine-specific: `readme.md` carries a
 | `gen_dockerfile.sh` | builds an image (`-b <name>`) from its fragment |
 | `docker_start.sh` | container entrypoint: clone repo → run 5k/20k/60k → copy results to `/results` |
 | `update_results.sh` | the orchestrator: images → tests → extraction → commit → PR |
-| `extract_results.dart` | parser that rewrites the readme tables from `results/` |
+| `extract_results.py` | parser that rewrites the readme tables from `results/` |
 | `results/raw_results_<test>.md` | committed raw results (input to the extractor) |
 | `readme.md` | results tables + rules + HO disclaimer |
 | `ovhcloud_bench.sh` | one-command provider: create a Metal Instance, set it up, run in tmux |
@@ -89,9 +89,9 @@ posts (`verify.py`), so tie-breaking and ordering inside `related` are free.
 - A run that takes longer than `LONG_RUN_THRESHOLD_SECONDS` (default **30**) is not
   repeated: the sample already recorded is kept and the remaining repeats are skipped.
   This keeps the minute-long 60k runs (PHP, Python, Ruby, Lua, …) from dominating a full
-  pass. Set the variable to `0` to always repeat; `extract_results.dart` only needs one
+  pass. Set the variable to `0` to always repeat; `extract_results.py` only needs one
   sample per dataset section, so the shorter sample count does not break extraction.
-- **Exactly one `Processing time (w/o IO)` line per run** — `extract_results.dart`
+- **Exactly one `Processing time (w/o IO)` line per run** — `extract_results.py`
   averages every matching line it sees in a section, so extra lines corrupt the average.
 - `check_output` (`python3 verify.py <json>`) runs only in the first round and fails the
   test on a mismatch.
@@ -202,7 +202,7 @@ Consequences that matter:
 
 ---
 
-## 7. `extract_results.dart`
+## 7. `extract_results.py`
 
 Input: a results file or a directory of `*.md` (dir mode is what `update_results.sh` uses).
 
@@ -227,7 +227,7 @@ Input: a results file or a directory of `*.md` (dir mode is what `update_results
 ## 8. `update_results.sh` — the orchestrator
 
 Preflight: docker usable (`sudo` fallback), gh installed/authenticated (skipped with
-`--no-pr`), dart on the host or in `base_databench`, and `HEAD == origin/<branch>`
+`--no-pr`), python3 on the host or in `base_databench`, and `HEAD == origin/<branch>`
 (the containers clone the remote). Then:
 
 1. **Images**: builds each needed image (`gen_dockerfile.sh -b`), or pulls it from GHCR
@@ -326,7 +326,7 @@ needs nothing. Keep packages public — private GHCR storage is metered.
 - Benchmarks measure the **pushed** commit (containers clone `origin`); push before running.
 - `results/raw_results_*.md` are **committed** — "file exists" cannot mean "already ran this
   campaign"; hence `results/.campaign-ignore`.
-- The readme tables are generated. Never edit them by hand; run `extract_results.dart`.
+- The readme tables are generated. Never edit them by hand; run `extract_results.py`.
   Never delete the HO blockquote (the extractor preserves it, but keep that code).
 - `##### VM Specs ( … )` must describe the machine; the providers set it, manual runs don't.
 - Timing hygiene: one test at a time, idle machine, no builds during a run. Numbers are
@@ -368,7 +368,7 @@ gh workflow run build-images.yml -f push=true
 ./ovhcloud_bench.sh --update-args "--skip-existing --branch results-<timestamp>"
 
 # regenerate the readme only
-dart extract_results.dart results
+python3 extract_results.py results
 
 # publish / restore images
 ./ghcr_images.sh push go,rust,zig      # or no names for all

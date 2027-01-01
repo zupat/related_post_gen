@@ -150,7 +150,7 @@ jobs:
             - name: Modify Readme
               run: |
                   test -s "$GITHUB_WORKSPACE/raw_results.md"
-                  dart extract_results.dart "$GITHUB_WORKSPACE/raw_results.md"
+                  python3 extract_results.py "$GITHUB_WORKSPACE/raw_results.md"
             - name: Clean up
               run: rm -rf odin_exe && rm hyperfine.deb && rm odin.zip && rm -rf vlang && rm -f r-ci-bootstrap.sh
             - name: Create Pull Request

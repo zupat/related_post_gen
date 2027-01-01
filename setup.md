@@ -64,7 +64,7 @@ check dockerfiles/base.Dockerfile for more env variables
 
 `update_results.sh` runs the whole flow: it builds every docker image, runs the
 benchmark for each test with `./results` mounted at `/results`, regenerates the
-tables in readme.md with `extract_results.dart` and opens a PR with the updated
+tables in readme.md with `extract_results.py` and opens a PR with the updated
 `readme.md` + `results/`.
 
 On a fresh VPS:
