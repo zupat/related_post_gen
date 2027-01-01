@@ -1,4 +1,5 @@
 # Read the first arg passed to the script
+$RepoRoot = $PSScriptRoot
 $first_arg = $args[0]
 
 $HYPER = 0
@@ -14,7 +15,7 @@ $EXT = if ([System.Environment]::OSVersion.Platform -eq "Unix") {
 
 function run_go {
     Write-Output "Running Go"
-    Set-Location ./go
+    Set-Location ./implementations/go
     $env:GOEXPERIMENT='arenas'
     go build
     if ($HYPER -eq 1) {
@@ -28,7 +29,7 @@ function run_go {
 
 function run_python {
     Write-Output "Running Python"
-    Set-Location ./python
+    Set-Location ./implementations/python
     if (!(Test-Path "./venv")) {
         python3 -m venv venv
     }
@@ -46,7 +47,7 @@ function run_python {
 function run_js {
     param($title)
     Write-Output "Running $title"
-    Set-Location ./js
+    Set-Location ./implementations/js
     if ($HYPER -eq 1) {
         if ($title -eq "deno") {
             hyperfine -r 5 --show-output "deno run --allow-read --allow-write deno.js"
@@ -63,7 +64,7 @@ function run_js {
 
 function run_fsharp {
     Write-Output "Running FSharp"
-    Set-Location ./fsharp
+    Set-Location ./implementations/fsharp
     dotnet restore
     dotnet publish -c release
     if ($HYPER -eq 1) {
@@ -77,7 +78,7 @@ function run_fsharp {
 
 function run_csharp {
     Write-Output "Running CSharp"
-    Set-Location ./csharp
+    Set-Location ./implementations/csharp
     dotnet restore
     dotnet publish -c release --self-contained -o "bin/release/net7.0/publish"
     if ($HYPER -eq 1) {
@@ -91,7 +92,7 @@ function run_csharp {
 
 function check_output {
     param($file)
-    Set-Location ..
+    Set-Location $RepoRoot
     Write-Output "Checking output"
     python3 verify.py $file
 }

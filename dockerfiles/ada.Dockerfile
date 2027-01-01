@@ -15,7 +15,7 @@ RUN wget -q https://github.com/alire-project/alire/releases/download/v2.1.1/alr-
 RUN alr -n toolchain --select gnat_native gprbuild
 
 #precompile
-RUN git clone https://github.com/jinyus/related_post_gen.git /tmp/repo && cd /tmp/repo/ada && alr -n build --release
+RUN git clone https://github.com/jinyus/related_post_gen.git /tmp/repo && cd /tmp/repo/implementations/ada && alr -n build --release
 
 WORKDIR /app
 RUN mkdir -p /results
