@@ -1,0 +1,2772 @@
+# Pure Rul implementation of the related posts benchmark.
+#
+# Reads ../../posts.json at runtime via capability-gated Linux syscalls (no FFI),
+# parses RFC 8259 JSON with full UTF-8 and escape/surrogate support, interns UTF-8
+# tag strings inside the timed region, builds per-tag 64-bit post bitsets, finds the
+# top 5 related posts per post using general bit-sliced shared-tag counters, and
+# streams ../../related_posts_rul.json via a 1 MiB output buffer.
+
+cap FS_READ|FS_WRITE|CLOCK|STDIO|DIVERGE
+default fg=1 pol=simd
+
+# Scratch indices in region 13 (R_SCRATCH)
+const SC_STAT_SIZE = 0
+const SC_TOP_SCORE = 8
+const SC_TOP_IDX = 13
+const SC_PLANES = 18
+const SC_NB = 26
+const SC_POS = 34
+const SC_IN_LEN = 35
+const SC_STR_LEN = 36
+const SC_STR_CAP = 37
+const SC_POST_CNT = 38
+const SC_POST_CAP = 39
+const SC_RTAG_CNT = 40
+const SC_RTAG_CAP = 41
+const SC_OUT_POS = 42
+const SC_OUT_FD = 43
+const SC_HT_CAP = 44
+const SC_TAG_CNT = 45
+const SC_TID_CNT = 46
+const SC_MAX_TLEN = 47
+const SC_TMP_OFF = 48
+const SC_TMP_LEN = 49
+const SC_PLANE_CNT = 50
+const SC_MIN_TAGS = 51
+const SC_SELF_WORD = 52
+const SC_SELF_NMASK = 53
+
+const OUT_FLUSH_AT = 1048576
+const FNV_OFFSET = -3750763034362895579
+const FNV_PRIME = 1099511628211
+
+export func rul::fail 0
+export func rul::write_all 1
+export func rul::out_flush 2
+export func rul::out_byte 3
+export func rul::out_seg 4
+export func rul::out_json_str 5
+export func rul::str_push 6
+export func rul::str_push_utf8 7
+export func rul::skip_ws 8
+export func rul::hex_val 9
+export func rul::parse_hex4 10
+export func rul::parse_string 11
+export func rul::skip_string 12
+export func rul::skip_value 13
+export func rul::str_eq_seg 14
+export func rul::str_eq_str 15
+export func rul::parse_posts 16
+export func rul::fnv1a_str 17
+export func rul::ht_rehash 18
+export func rul::intern_tag 19
+export func rul::build_index 20
+export func rul::ctz64 21
+export func rul::insert_top5 22
+export func rul::finish_top5 23
+export func rul::scan_post_3p 24
+export func rul::scan_post_8p 25
+export func rul::write_post_obj 26
+export func rul::write_output 27
+export func rul::print_timing 28
+export func rul::main 29
+
+# Region declarations (all lo=0, sized dynamically at runtime)
+proof 1  rule=region_decl target=0  lo=0 hi=134217728 witness=u8:plain
+proof 2  rule=region_decl target=1  lo=0 hi=134217728 witness=u8:plain
+proof 3  rule=region_decl target=2  lo=0 hi=4194304   witness=i64:plain
+proof 4  rule=region_decl target=3  lo=0 hi=16777216  witness=i64:plain
+proof 5  rule=region_decl target=4  lo=0 hi=131072    witness=i64:plain
+proof 6  rule=region_decl target=5  lo=0 hi=131072    witness=i64:plain
+proof 7  rule=region_decl target=6  lo=0 hi=131072    witness=i64:plain
+proof 8  rule=region_decl target=7  lo=0 hi=16777216  witness=i64:plain
+proof 9  rule=region_decl target=8  lo=0 hi=1048576   witness=i64:plain
+proof 10 rule=region_decl target=9  lo=0 hi=33554432  witness=i64:plain
+proof 11 rule=region_decl target=10 lo=0 hi=4096      witness=i64:plain
+proof 12 rule=region_decl target=11 lo=0 hi=2097152   witness=i64:plain
+proof 13 rule=region_decl target=12 lo=0 hi=2097152   witness=u8:plain
+proof 14 rule=region_decl target=13 lo=0 hi=1024      witness=i64:plain
+
+# Function signatures
+proof 15 rule=func_sig target=rul::fail           lo=2 hi=i64,i64             witness=i64
+proof 16 rule=func_sig target=rul::write_all      lo=3 hi=i64,i64,i64         witness=i64
+proof 17 rule=func_sig target=rul::out_flush      lo=0 hi=0                   witness=i64
+proof 18 rule=func_sig target=rul::out_byte       lo=1 hi=i64                 witness=i64
+proof 19 rule=func_sig target=rul::out_seg        lo=2 hi=i64,i64             witness=i64
+proof 20 rule=func_sig target=rul::out_json_str   lo=2 hi=i64,i64             witness=i64
+proof 21 rule=func_sig target=rul::str_push       lo=1 hi=i64                 witness=i64
+proof 22 rule=func_sig target=rul::str_push_utf8  lo=1 hi=i64                 witness=i64
+proof 23 rule=func_sig target=rul::skip_ws        lo=0 hi=0                   witness=i64
+proof 24 rule=func_sig target=rul::hex_val        lo=1 hi=i64                 witness=i64
+proof 25 rule=func_sig target=rul::parse_hex4     lo=0 hi=0                   witness=i64
+proof 26 rule=func_sig target=rul::parse_string   lo=0 hi=0                   witness=i64
+proof 27 rule=func_sig target=rul::skip_string    lo=0 hi=0                   witness=i64
+proof 28 rule=func_sig target=rul::skip_value     lo=0 hi=0                   witness=i64
+proof 29 rule=func_sig target=rul::str_eq_seg     lo=4 hi=i64,i64,i64,i64     witness=i64
+proof 30 rule=func_sig target=rul::str_eq_str     lo=4 hi=i64,i64,i64,i64     witness=i64
+proof 31 rule=func_sig target=rul::parse_posts    lo=0 hi=0                   witness=i64
+proof 32 rule=func_sig target=rul::fnv1a_str      lo=2 hi=i64,i64             witness=i64
+proof 33 rule=func_sig target=rul::ht_rehash      lo=1 hi=i64                 witness=i64
+proof 34 rule=func_sig target=rul::intern_tag     lo=2 hi=i64,i64             witness=i64
+proof 35 rule=func_sig target=rul::build_index    lo=1 hi=i64                 witness=i64
+proof 36 rule=func_sig target=rul::ctz64          lo=1 hi=i64                 witness=i64
+proof 37 rule=func_sig target=rul::insert_top5    lo=2 hi=i64,i64             witness=i64
+proof 38 rule=func_sig target=rul::finish_top5    lo=2 hi=i64,i64             witness=i64
+proof 39 rule=func_sig target=rul::scan_post_3p   lo=4 hi=i64,i64,i64,i64     witness=i64
+proof 40 rule=func_sig target=rul::scan_post_8p   lo=4 hi=i64,i64,i64,i64     witness=i64
+proof 41 rule=func_sig target=rul::write_post_obj lo=1 hi=i64                 witness=i64
+proof 42 rule=func_sig target=rul::write_output   lo=1 hi=i64                 witness=i64
+proof 43 rule=func_sig target=rul::print_timing   lo=1 hi=i64                 witness=i64
+proof 44 rule=func_sig target=rul::main           lo=0 hi=0                   witness=i64
+
+# Region footprints
+func_region_effect func=rul::fail           slots=12 pre=owned post=owned
+func_region_effect func=rul::write_all      slots=12 pre=owned post=owned
+func_region_effect func=rul::out_flush      slots=12,13 pre=owned post=owned
+func_region_effect func=rul::out_byte       slots=12,13 pre=owned post=owned
+func_region_effect func=rul::out_seg        slots=12,13 pre=owned post=owned
+func_region_effect func=rul::out_json_str   slots=1,12,13 pre=owned post=owned
+func_region_effect func=rul::str_push       slots=1,13 pre=owned post=owned
+func_region_effect func=rul::str_push_utf8  slots=1,13 pre=owned post=owned
+func_region_effect func=rul::skip_ws        slots=0,13 pre=owned post=owned
+func_region_effect func=rul::hex_val        slots=12 pre=owned post=owned
+func_region_effect func=rul::parse_hex4     slots=0,12,13 pre=owned post=owned
+func_region_effect func=rul::parse_string   slots=0,1,12,13 pre=owned post=owned
+func_region_effect func=rul::skip_string    slots=0,12,13 pre=owned post=owned
+func_region_effect func=rul::skip_value     slots=0,12,13 pre=owned post=owned
+func_region_effect func=rul::str_eq_seg     slots=1 pre=owned post=owned
+func_region_effect func=rul::str_eq_str     slots=1 pre=owned post=owned
+func_region_effect func=rul::parse_posts    slots=0,1,2,3,12,13 pre=owned post=owned
+func_region_effect func=rul::fnv1a_str      slots=1 pre=owned post=owned
+func_region_effect func=rul::ht_rehash      slots=1,4,5,6,9,13 pre=owned post=owned
+func_region_effect func=rul::intern_tag     slots=1,4,5,6,9,12,13 pre=owned post=owned
+func_region_effect func=rul::build_index    slots=1,2,3,4,5,6,7,8,9,12,13 pre=owned post=owned
+func_region_effect func=rul::ctz64          slots=none pre=owned post=owned
+func_region_effect func=rul::insert_top5    slots=13 pre=owned post=owned
+func_region_effect func=rul::finish_top5    slots=11,13 pre=owned post=owned
+func_region_effect func=rul::scan_post_3p   slots=7,9,10,13 pre=owned post=owned
+func_region_effect func=rul::scan_post_8p   slots=7,9,10,11,13 pre=owned post=owned
+func_region_effect func=rul::write_post_obj slots=1,2,3,12,13 pre=owned post=owned
+func_region_effect func=rul::write_output   slots=1,2,3,11,12,13 pre=owned post=owned
+func_region_effect func=rul::print_timing   slots=12 pre=owned post=owned
+func_region_effect func=rul::main           slots=0..=13 pre=owned post=owned
+
+data seg 0 {
+  K_IN_PATH = "../../posts.json"
+  K_OUT_PATH = "../../related_posts_rul.json"
+  K_TIMING_PRE = "Processing time (w/o IO): "
+  K_TIMING_SUF = "ms\n"
+  K_KEY_ID = "_id"
+  K_KEY_TITLE = "title"
+  K_KEY_TAGS = "tags"
+  K_LIT_TRUE = "true"
+  K_LIT_FALSE = "false"
+  K_LIT_NULL = "null"
+  K_JSON_ID = "{\"_id\":"
+  K_JSON_TITLE = ",\"title\":"
+  K_JSON_TAGS = ",\"tags\":["
+  K_JSON_REL = "],\"related\":["
+  K_JSON_POST_END = "]}"
+  K_ESC_QUOTE = "\\\""
+  K_ESC_BSLASH = "\\\\"
+  K_ESC_B = "\\b"
+  K_ESC_F = "\\f"
+  K_ESC_N = "\\n"
+  K_ESC_R = "\\r"
+  K_ESC_T = "\\t"
+  K_ESC_U00 = "\\u00"
+  K_HEX = "0123456789abcdef"
+  K_ERR_IO = "error: I/O failure\n"
+  K_ERR_JSON = "error: invalid JSON\n"
+  K_ERR_TAGS = "error: post has more than 255 tags\n"
+}
+
+# ---------------------------------------------------------------------------
+# 0: rul::fail(err_off, err_len) -> i64
+# ---------------------------------------------------------------------------
+Func rul::fail
+local %off = 0
+local %len = 1
+local %i = 2
+%i = 0
+Block
+Loop
+$lt = CmpLt %i %len
+$dn = MaskNot $lt
+BrIf $dn 1
+$so = Add %off %i
+$b = ConstDataLoad u8x1 0 $so
+RegionStore u8x1 12 %i $b
+%i = Add %i 1
+Br 0
+End
+End
+_ = SysWrite 2 12 0 %len
+_ = SysExit 1
+End 1
+
+# ---------------------------------------------------------------------------
+# 1: rul::write_all(fd, off, len) -> i64
+# ---------------------------------------------------------------------------
+Func rul::write_all
+local %fd = 0
+local %off = 1
+local %len = 2
+local %done = 3
+%done = 0
+Block
+Loop
+$lt = CmpLt %done %len
+$fin = MaskNot $lt
+BrIf $fin 1
+$cur_off = Add %off %done
+$rem = Sub %len %done
+$w = SysWrite %fd 12 $cur_off $rem
+$is_eintr = CmpEq $w -4
+If $is_eintr
+Br 1
+End
+$bad = CmpLt $w 1
+If $bad
+_ = Call rul::fail(K_ERR_IO.off, K_ERR_IO.len)
+End
+%done = Add %done $w
+Br 0
+End
+End
+End %done
+
+# ---------------------------------------------------------------------------
+# 2: rul::out_flush() -> i64
+# ---------------------------------------------------------------------------
+Func rul::out_flush
+local %pos = 0
+local %fd = 1
+%pos = RegionLoad i64x1 13 SC_OUT_POS
+$gt = CmpGt %pos 0
+If $gt
+%fd = RegionLoad i64x1 13 SC_OUT_FD
+_ = Call rul::write_all(%fd, 0, %pos)
+RegionStore i64x1 13 SC_OUT_POS 0
+End
+End 0
+
+# ---------------------------------------------------------------------------
+# 3: rul::out_byte(b) -> i64
+# ---------------------------------------------------------------------------
+Func rul::out_byte
+local %b = 0
+local %pos = 1
+%pos = RegionLoad i64x1 13 SC_OUT_POS
+$bb = Cast u8x1 %b
+RegionStore u8x1 12 %pos $bb
+%pos = Add %pos 1
+RegionStore i64x1 13 SC_OUT_POS %pos
+$full = CmpLt %pos OUT_FLUSH_AT
+$need = MaskNot $full
+If $need
+_ = Call rul::out_flush()
+End
+End 0
+
+# ---------------------------------------------------------------------------
+# 4: rul::out_seg(seg_off, seg_len) -> i64
+# ---------------------------------------------------------------------------
+Func rul::out_seg
+local %off = 0
+local %len = 1
+local %pos = 2
+local %i = 3
+%pos = RegionLoad i64x1 13 SC_OUT_POS
+%i = 0
+Block
+Loop
+$lt = CmpLt %i %len
+$dn = MaskNot $lt
+BrIf $dn 1
+$so = Add %off %i
+$b = ConstDataLoad u8x1 0 $so
+$dst = Add %pos %i
+RegionStore u8x1 12 $dst $b
+%i = Add %i 1
+Br 0
+End
+End
+%pos = Add %pos %len
+RegionStore i64x1 13 SC_OUT_POS %pos
+$ok = CmpLt %pos OUT_FLUSH_AT
+$need = MaskNot $ok
+If $need
+_ = Call rul::out_flush()
+End
+End 0
+
+# ---------------------------------------------------------------------------
+# 5: rul::out_json_str(str_off, str_len) -> i64
+# ---------------------------------------------------------------------------
+Func rul::out_json_str
+local %off = 0
+local %len = 1
+local %i = 2
+local %end = 3
+local %pos = 4
+local %bi = 5
+_ = Call rul::out_byte(34)
+%end = Add %off %len
+%i = %off
+%pos = RegionLoad i64x1 13 SC_OUT_POS
+Block
+Loop
+$lt = CmpLt %i %end
+$dn = MaskNot $lt
+BrIf $dn 1
+$b = RegionLoad u8x1 1 %i
+%bi = Cast i64x1 $b
+$ge32 = CmpLt %bi 32
+$is_q = CmpEq %bi 34
+$is_bs = CmpEq %bi 92
+$esc1 = MaskOr $ge32 $is_q
+$esc = MaskOr $esc1 $is_bs
+If $esc
+RegionStore i64x1 13 SC_OUT_POS %pos
+If $is_q
+_ = Call rul::out_seg(K_ESC_QUOTE.off, K_ESC_QUOTE.len)
+Else
+If $is_bs
+_ = Call rul::out_seg(K_ESC_BSLASH.off, K_ESC_BSLASH.len)
+Else
+$is_n = CmpEq %bi 10
+If $is_n
+_ = Call rul::out_seg(K_ESC_N.off, K_ESC_N.len)
+Else
+$is_r = CmpEq %bi 13
+If $is_r
+_ = Call rul::out_seg(K_ESC_R.off, K_ESC_R.len)
+Else
+$is_t = CmpEq %bi 9
+If $is_t
+_ = Call rul::out_seg(K_ESC_T.off, K_ESC_T.len)
+Else
+$is_b = CmpEq %bi 8
+If $is_b
+_ = Call rul::out_seg(K_ESC_B.off, K_ESC_B.len)
+Else
+$is_f = CmpEq %bi 12
+If $is_f
+_ = Call rul::out_seg(K_ESC_F.off, K_ESC_F.len)
+Else
+_ = Call rul::out_seg(K_ESC_U00.off, K_ESC_U00.len)
+$hi = ShrU %bi 4
+$lo = BitAnd %bi 15
+$h_off = Add K_HEX.off $hi
+$l_off = Add K_HEX.off $lo
+$hb = ConstDataLoad u8x1 0 $h_off
+$lb = ConstDataLoad u8x1 0 $l_off
+$hbi = Cast i64x1 $hb
+$lbi = Cast i64x1 $lb
+_ = Call rul::out_byte($hbi)
+_ = Call rul::out_byte($lbi)
+End
+End
+End
+End
+End
+End
+End
+%pos = RegionLoad i64x1 13 SC_OUT_POS
+Else
+RegionStore u8x1 12 %pos $b
+%pos = Add %pos 1
+$ok = CmpLt %pos OUT_FLUSH_AT
+$need = MaskNot $ok
+If $need
+RegionStore i64x1 13 SC_OUT_POS %pos
+_ = Call rul::out_flush()
+%pos = 0
+End
+End
+%i = Add %i 1
+Br 0
+End
+End
+RegionStore i64x1 13 SC_OUT_POS %pos
+_ = Call rul::out_byte(34)
+End 0
+
+# ---------------------------------------------------------------------------
+# 6: rul::str_push(b) -> i64
+# ---------------------------------------------------------------------------
+Func rul::str_push
+local %b = 0
+local %len = 1
+local %cap = 2
+%len = RegionLoad i64x1 13 SC_STR_LEN
+%cap = RegionLoad i64x1 13 SC_STR_CAP
+$need = CmpLt %len %cap
+$grow = MaskNot $need
+If $grow
+$new_cap = RegionGrow i64x1 1 %cap
+RegionStore i64x1 13 SC_STR_CAP $new_cap
+End
+$bb = Cast u8x1 %b
+RegionStore u8x1 1 %len $bb
+%len = Add %len 1
+RegionStore i64x1 13 SC_STR_LEN %len
+End 0
+
+# ---------------------------------------------------------------------------
+# 7: rul::str_push_utf8(cp) -> i64
+# ---------------------------------------------------------------------------
+Func rul::str_push_utf8
+local %cp = 0
+$lt1 = CmpLt %cp 128
+If $lt1
+_ = Call rul::str_push(%cp)
+Return 0
+End
+$lt2 = CmpLt %cp 2048
+If $lt2
+$s1 = ShrU %cp 6
+$b0 = BitOr 192 $s1
+$m1 = BitAnd %cp 63
+$b1 = BitOr 128 $m1
+_ = Call rul::str_push($b0)
+_ = Call rul::str_push($b1)
+Return 0
+End
+$lt3 = CmpLt %cp 65536
+If $lt3
+$s2 = ShrU %cp 12
+$c0 = BitOr 224 $s2
+$s3 = ShrU %cp 6
+$m2 = BitAnd $s3 63
+$c1 = BitOr 128 $m2
+$m3 = BitAnd %cp 63
+$c2 = BitOr 128 $m3
+_ = Call rul::str_push($c0)
+_ = Call rul::str_push($c1)
+_ = Call rul::str_push($c2)
+Return 0
+End
+$s4 = ShrU %cp 18
+$d0 = BitOr 240 $s4
+$s5 = ShrU %cp 12
+$m4 = BitAnd $s5 63
+$d1 = BitOr 128 $m4
+$s6 = ShrU %cp 6
+$m5 = BitAnd $s6 63
+$d2 = BitOr 128 $m5
+$m6 = BitAnd %cp 63
+$d3 = BitOr 128 $m6
+_ = Call rul::str_push($d0)
+_ = Call rul::str_push($d1)
+_ = Call rul::str_push($d2)
+_ = Call rul::str_push($d3)
+End 0
+
+# ---------------------------------------------------------------------------
+# 8: rul::skip_ws() -> i64
+# ---------------------------------------------------------------------------
+Func rul::skip_ws
+local %pos = 0
+local %len = 1
+%pos = RegionLoad i64x1 13 SC_POS
+%len = RegionLoad i64x1 13 SC_IN_LEN
+Block
+Loop
+$lt = CmpLt %pos %len
+$dn = MaskNot $lt
+BrIf $dn 1
+$b = RegionLoad u8x1 0 %pos
+$bi = Cast i64x1 $b
+$is_sp = CmpEq $bi 32
+$is_nl = CmpEq $bi 10
+$is_cr = CmpEq $bi 13
+$is_tb = CmpEq $bi 9
+$w1 = MaskOr $is_sp $is_nl
+$w2 = MaskOr $is_cr $is_tb
+$ws = MaskOr $w1 $w2
+$nws = MaskNot $ws
+BrIf $nws 1
+%pos = Add %pos 1
+Br 0
+End
+End
+RegionStore i64x1 13 SC_POS %pos
+End 0
+
+# ---------------------------------------------------------------------------
+# 9: rul::hex_val(b) -> i64
+# ---------------------------------------------------------------------------
+Func rul::hex_val
+local %b = 0
+$ge0 = CmpLt %b 48
+$gt9 = CmpGt %b 57
+$bad0 = MaskOr $ge0 $gt9
+$ok0 = MaskNot $bad0
+If $ok0
+$v0 = Sub %b 48
+Return $v0
+End
+$gea = CmpLt %b 97
+$gtf = CmpGt %b 102
+$bada = MaskOr $gea $gtf
+$oka = MaskNot $bada
+If $oka
+$va = Sub %b 87
+Return $va
+End
+$geA = CmpLt %b 65
+$gtF = CmpGt %b 70
+$badA = MaskOr $geA $gtF
+$okA = MaskNot $badA
+If $okA
+$vA = Sub %b 55
+Return $vA
+End
+_ = Call rul::fail(K_ERR_JSON.off, K_ERR_JSON.len)
+End 0
+
+# ---------------------------------------------------------------------------
+# 10: rul::parse_hex4() -> i64
+# ---------------------------------------------------------------------------
+Func rul::parse_hex4
+local %pos = 0
+local %len = 1
+local %acc = 2
+local %k = 3
+%pos = RegionLoad i64x1 13 SC_POS
+%len = RegionLoad i64x1 13 SC_IN_LEN
+$end4 = Add %pos 4
+$oob = CmpGt $end4 %len
+If $oob
+_ = Call rul::fail(K_ERR_JSON.off, K_ERR_JSON.len)
+End
+%acc = 0
+%k = 0
+Block
+Loop
+$lt = CmpLt %k 4
+$dn = MaskNot $lt
+BrIf $dn 1
+$b = RegionLoad u8x1 0 %pos
+$bi = Cast i64x1 $b
+$d = Call rul::hex_val($bi)
+$sh = Shl %acc 4
+%acc = BitOr $sh $d
+%pos = Add %pos 1
+%k = Add %k 1
+Br 0
+End
+End
+RegionStore i64x1 13 SC_POS %pos
+End %acc
+
+# ---------------------------------------------------------------------------
+# 11: rul::parse_string() -> i64 (writes SC_TMP_OFF, SC_TMP_LEN)
+# ---------------------------------------------------------------------------
+Func rul::parse_string
+local %pos = 0
+local %len = 1
+local %start = 2
+local %slen = 3
+local %scap = 4
+local %bi = 5
+local %cp = 6
+local %lo = 7
+%pos = RegionLoad i64x1 13 SC_POS
+%len = RegionLoad i64x1 13 SC_IN_LEN
+$eof0 = CmpLt %pos %len
+$neof0 = MaskNot $eof0
+If $neof0
+_ = Call rul::fail(K_ERR_JSON.off, K_ERR_JSON.len)
+End
+$q0 = RegionLoad u8x1 0 %pos
+$q0i = Cast i64x1 $q0
+$not_q = CmpEq $q0i 34
+$bad_q = MaskNot $not_q
+If $bad_q
+_ = Call rul::fail(K_ERR_JSON.off, K_ERR_JSON.len)
+End
+%pos = Add %pos 1
+%start = RegionLoad i64x1 13 SC_STR_LEN
+%slen = %start
+%scap = RegionLoad i64x1 13 SC_STR_CAP
+Block
+Loop
+$in_b = CmpLt %pos %len
+$at_eof = MaskNot $in_b
+If $at_eof
+_ = Call rul::fail(K_ERR_JSON.off, K_ERR_JSON.len)
+End
+$cb = RegionLoad u8x1 0 %pos
+%bi = Cast i64x1 $cb
+$is_end = CmpEq %bi 34
+If $is_end
+%pos = Add %pos 1
+Br 2
+End
+$is_esc = CmpEq %bi 92
+If $is_esc
+%pos = Add %pos 1
+$e_in = CmpLt %pos %len
+$e_eof = MaskNot $e_in
+If $e_eof
+_ = Call rul::fail(K_ERR_JSON.off, K_ERR_JSON.len)
+End
+$eb = RegionLoad u8x1 0 %pos
+$ei = Cast i64x1 $eb
+%pos = Add %pos 1
+RegionStore i64x1 13 SC_STR_LEN %slen
+RegionStore i64x1 13 SC_POS %pos
+$e_q = CmpEq $ei 34
+$e_bs = CmpEq $ei 92
+$e_sl = CmpEq $ei 47
+$e_id1 = MaskOr $e_q $e_bs
+$e_id = MaskOr $e_id1 $e_sl
+If $e_id
+_ = Call rul::str_push($ei)
+Else
+$e_n = CmpEq $ei 110
+If $e_n
+_ = Call rul::str_push(10)
+Else
+$e_r = CmpEq $ei 114
+If $e_r
+_ = Call rul::str_push(13)
+Else
+$e_t = CmpEq $ei 116
+If $e_t
+_ = Call rul::str_push(9)
+Else
+$e_b = CmpEq $ei 98
+If $e_b
+_ = Call rul::str_push(8)
+Else
+$e_f = CmpEq $ei 102
+If $e_f
+_ = Call rul::str_push(12)
+Else
+$e_u = CmpEq $ei 117
+If $e_u
+%cp = Call rul::parse_hex4()
+# Reject lone low surrogate 0xDC00..0xDFFF
+$lt_dc = CmpLt %cp 56320
+$gt_df = CmpGt %cp 57343
+$not_lo = MaskOr $lt_dc $gt_df
+$is_lone_lo = MaskNot $not_lo
+If $is_lone_lo
+_ = Call rul::fail(K_ERR_JSON.off, K_ERR_JSON.len)
+End
+# High surrogate 0xD800..0xDBFF
+$lt_d8 = CmpLt %cp 55296
+$gt_db = CmpGt %cp 56319
+$not_hi = MaskOr $lt_d8 $gt_db
+$is_hi = MaskNot $not_hi
+If $is_hi
+%pos = RegionLoad i64x1 13 SC_POS
+$need2 = Add %pos 2
+$oob2 = CmpGt $need2 %len
+If $oob2
+_ = Call rul::fail(K_ERR_JSON.off, K_ERR_JSON.len)
+End
+$s_b0 = RegionLoad u8x1 0 %pos
+$s_b0i = Cast i64x1 $s_b0
+$s_p1 = Add %pos 1
+$s_b1 = RegionLoad u8x1 0 $s_p1
+$s_b1i = Cast i64x1 $s_b1
+$ok_bs = CmpEq $s_b0i 92
+$ok_u = CmpEq $s_b1i 117
+$ok_su = MaskAnd $ok_bs $ok_u
+$bad_su = MaskNot $ok_su
+If $bad_su
+_ = Call rul::fail(K_ERR_JSON.off, K_ERR_JSON.len)
+End
+%pos = Add %pos 2
+RegionStore i64x1 13 SC_POS %pos
+%lo = Call rul::parse_hex4()
+$lo_lt = CmpLt %lo 56320
+$lo_gt = CmpGt %lo 57343
+$lo_bad = MaskOr $lo_lt $lo_gt
+If $lo_bad
+_ = Call rul::fail(K_ERR_JSON.off, K_ERR_JSON.len)
+End
+$hi_part = Sub %cp 55296
+$hi_sh = Shl $hi_part 10
+$lo_part = Sub %lo 56320
+$comb = Add $hi_sh $lo_part
+%cp = Add 65536 $comb
+End
+_ = Call rul::str_push_utf8(%cp)
+Else
+_ = Call rul::fail(K_ERR_JSON.off, K_ERR_JSON.len)
+End
+End
+End
+End
+End
+End
+End
+%pos = RegionLoad i64x1 13 SC_POS
+%slen = RegionLoad i64x1 13 SC_STR_LEN
+%scap = RegionLoad i64x1 13 SC_STR_CAP
+Br 1
+End
+$is_ctl = CmpLt %bi 32
+If $is_ctl
+_ = Call rul::fail(K_ERR_JSON.off, K_ERR_JSON.len)
+End
+$has_sp = CmpLt %slen %scap
+$need_g = MaskNot $has_sp
+If $need_g
+%scap = RegionGrow i64x1 1 %scap
+RegionStore i64x1 13 SC_STR_CAP %scap
+End
+RegionStore u8x1 1 %slen $cb
+%slen = Add %slen 1
+%pos = Add %pos 1
+Br 0
+End
+End
+RegionStore i64x1 13 SC_POS %pos
+RegionStore i64x1 13 SC_STR_LEN %slen
+RegionStore i64x1 13 SC_TMP_OFF %start
+$out_len = Sub %slen %start
+RegionStore i64x1 13 SC_TMP_LEN $out_len
+End 0
+
+# ---------------------------------------------------------------------------
+# 12: rul::skip_string() -> i64
+# ---------------------------------------------------------------------------
+Func rul::skip_string
+local %pos = 0
+local %len = 1
+%pos = RegionLoad i64x1 13 SC_POS
+%len = RegionLoad i64x1 13 SC_IN_LEN
+$ok0 = CmpLt %pos %len
+$bad0 = MaskNot $ok0
+If $bad0
+_ = Call rul::fail(K_ERR_JSON.off, K_ERR_JSON.len)
+End
+$b0 = RegionLoad u8x1 0 %pos
+$b0i = Cast i64x1 $b0
+$iq = CmpEq $b0i 34
+$nq = MaskNot $iq
+If $nq
+_ = Call rul::fail(K_ERR_JSON.off, K_ERR_JSON.len)
+End
+%pos = Add %pos 1
+Block
+Loop
+$in_b = CmpLt %pos %len
+$at_eof = MaskNot $in_b
+If $at_eof
+_ = Call rul::fail(K_ERR_JSON.off, K_ERR_JSON.len)
+End
+$b = RegionLoad u8x1 0 %pos
+$bi = Cast i64x1 $b
+%pos = Add %pos 1
+$is_q = CmpEq $bi 34
+If $is_q
+RegionStore i64x1 13 SC_POS %pos
+Return 0
+End
+$is_bs = CmpEq $bi 92
+If $is_bs
+$eok = CmpLt %pos %len
+$ebad = MaskNot $eok
+If $ebad
+_ = Call rul::fail(K_ERR_JSON.off, K_ERR_JSON.len)
+End
+%pos = Add %pos 1
+End
+Br 0
+End
+End
+End 0
+
+# ---------------------------------------------------------------------------
+# 13: rul::skip_value() -> i64 (handles arbitrary extra JSON fields)
+# ---------------------------------------------------------------------------
+Func rul::skip_value
+local %pos = 0
+local %len = 1
+local %bi = 2
+_ = Call rul::skip_ws()
+%pos = RegionLoad i64x1 13 SC_POS
+%len = RegionLoad i64x1 13 SC_IN_LEN
+$in_b = CmpLt %pos %len
+$at_eof = MaskNot $in_b
+If $at_eof
+_ = Call rul::fail(K_ERR_JSON.off, K_ERR_JSON.len)
+End
+$b = RegionLoad u8x1 0 %pos
+%bi = Cast i64x1 $b
+# String
+$is_q = CmpEq %bi 34
+If $is_q
+_ = Call rul::skip_string()
+Return 0
+End
+# Object
+$is_obj = CmpEq %bi 123
+If $is_obj
+%pos = Add %pos 1
+RegionStore i64x1 13 SC_POS %pos
+_ = Call rul::skip_ws()
+%pos = RegionLoad i64x1 13 SC_POS
+$o_in = CmpLt %pos %len
+$o_eof = MaskNot $o_in
+If $o_eof
+_ = Call rul::fail(K_ERR_JSON.off, K_ERR_JSON.len)
+End
+$ob = RegionLoad u8x1 0 %pos
+$obi = Cast i64x1 $ob
+$o_empty = CmpEq $obi 125
+If $o_empty
+%pos = Add %pos 1
+RegionStore i64x1 13 SC_POS %pos
+Return 0
+End
+Block
+Loop
+_ = Call rul::skip_ws()
+_ = Call rul::skip_string()
+_ = Call rul::skip_ws()
+%pos = RegionLoad i64x1 13 SC_POS
+$c_in = CmpLt %pos %len
+$c_eof = MaskNot $c_in
+If $c_eof
+_ = Call rul::fail(K_ERR_JSON.off, K_ERR_JSON.len)
+End
+$cb = RegionLoad u8x1 0 %pos
+$cbi = Cast i64x1 $cb
+$is_col = CmpEq $cbi 58
+$no_col = MaskNot $is_col
+If $no_col
+_ = Call rul::fail(K_ERR_JSON.off, K_ERR_JSON.len)
+End
+%pos = Add %pos 1
+RegionStore i64x1 13 SC_POS %pos
+_ = Call rul::skip_value()
+_ = Call rul::skip_ws()
+%pos = RegionLoad i64x1 13 SC_POS
+$n_in = CmpLt %pos %len
+$n_eof = MaskNot $n_in
+If $n_eof
+_ = Call rul::fail(K_ERR_JSON.off, K_ERR_JSON.len)
+End
+$nb = RegionLoad u8x1 0 %pos
+$nbi = Cast i64x1 $nb
+$is_end = CmpEq $nbi 125
+If $is_end
+%pos = Add %pos 1
+RegionStore i64x1 13 SC_POS %pos
+Return 0
+End
+$is_com = CmpEq $nbi 44
+$no_com = MaskNot $is_com
+If $no_com
+_ = Call rul::fail(K_ERR_JSON.off, K_ERR_JSON.len)
+End
+%pos = Add %pos 1
+RegionStore i64x1 13 SC_POS %pos
+Br 0
+End
+End
+End
+# Array
+$is_arr = CmpEq %bi 91
+If $is_arr
+%pos = Add %pos 1
+RegionStore i64x1 13 SC_POS %pos
+_ = Call rul::skip_ws()
+%pos = RegionLoad i64x1 13 SC_POS
+$a_in = CmpLt %pos %len
+$a_eof = MaskNot $a_in
+If $a_eof
+_ = Call rul::fail(K_ERR_JSON.off, K_ERR_JSON.len)
+End
+$ab = RegionLoad u8x1 0 %pos
+$abi = Cast i64x1 $ab
+$a_empty = CmpEq $abi 93
+If $a_empty
+%pos = Add %pos 1
+RegionStore i64x1 13 SC_POS %pos
+Return 0
+End
+Block
+Loop
+_ = Call rul::skip_value()
+_ = Call rul::skip_ws()
+%pos = RegionLoad i64x1 13 SC_POS
+$an_in = CmpLt %pos %len
+$an_eof = MaskNot $an_in
+If $an_eof
+_ = Call rul::fail(K_ERR_JSON.off, K_ERR_JSON.len)
+End
+$anb = RegionLoad u8x1 0 %pos
+$anbi = Cast i64x1 $anb
+$is_aend = CmpEq $anbi 93
+If $is_aend
+%pos = Add %pos 1
+RegionStore i64x1 13 SC_POS %pos
+Return 0
+End
+$is_acom = CmpEq $anbi 44
+$no_acom = MaskNot $is_acom
+If $no_acom
+_ = Call rul::fail(K_ERR_JSON.off, K_ERR_JSON.len)
+End
+%pos = Add %pos 1
+RegionStore i64x1 13 SC_POS %pos
+Br 0
+End
+End
+End
+# Literal or number: advance until delimiter/whitespace
+Block
+Loop
+$p_ok = CmpLt %pos %len
+$p_dn = MaskNot $p_ok
+BrIf $p_dn 1
+$lb = RegionLoad u8x1 0 %pos
+$lbi = Cast i64x1 $lb
+$d1 = CmpEq $lbi 44
+$d2 = CmpEq $lbi 125
+$d3 = CmpEq $lbi 93
+$d4 = CmpEq $lbi 32
+$d5 = CmpEq $lbi 10
+$d6 = CmpEq $lbi 13
+$d7 = CmpEq $lbi 9
+$m1 = MaskOr $d1 $d2
+$m2 = MaskOr $d3 $d4
+$m3 = MaskOr $d5 $d6
+$m4 = MaskOr $m1 $m2
+$m5 = MaskOr $m3 $d7
+$stop = MaskOr $m4 $m5
+BrIf $stop 1
+%pos = Add %pos 1
+Br 0
+End
+End
+RegionStore i64x1 13 SC_POS %pos
+End 0
+
+# ---------------------------------------------------------------------------
+# 14: rul::str_eq_seg(off, len, seg_off, seg_len) -> i64 (1 if equal else 0)
+# ---------------------------------------------------------------------------
+Func rul::str_eq_seg
+local %off = 0
+local %len = 1
+local %soff = 2
+local %slen = 3
+local %i = 4
+$same_len = CmpEq %len %slen
+$diff_len = MaskNot $same_len
+If $diff_len
+Return 0
+End
+%i = 0
+Block
+Loop
+$lt = CmpLt %i %len
+$dn = MaskNot $lt
+BrIf $dn 1
+$p1 = Add %off %i
+$p2 = Add %soff %i
+$b1 = RegionLoad u8x1 1 $p1
+$b2 = ConstDataLoad u8x1 0 $p2
+$eq = CmpEq $b1 $b2
+$ne = MaskNot $eq
+If $ne
+Return 0
+End
+%i = Add %i 1
+Br 0
+End
+End
+End 1
+
+# ---------------------------------------------------------------------------
+# 15: rul::str_eq_str(off1, len1, off2, len2) -> i64 (1 if equal else 0)
+# ---------------------------------------------------------------------------
+Func rul::str_eq_str
+local %off1 = 0
+local %len1 = 1
+local %off2 = 2
+local %len2 = 3
+local %i = 4
+$same_len = CmpEq %len1 %len2
+$diff_len = MaskNot $same_len
+If $diff_len
+Return 0
+End
+%i = 0
+Block
+Loop
+$lt = CmpLt %i %len1
+$dn = MaskNot $lt
+BrIf $dn 1
+$p1 = Add %off1 %i
+$p2 = Add %off2 %i
+$b1 = RegionLoad u8x1 1 $p1
+$b2 = RegionLoad u8x1 1 $p2
+$eq = CmpEq $b1 $b2
+$ne = MaskNot $eq
+If $ne
+Return 0
+End
+%i = Add %i 1
+Br 0
+End
+End
+End 1
+
+# ---------------------------------------------------------------------------
+# 16: rul::parse_posts() -> i64 (returns post count)
+# ---------------------------------------------------------------------------
+Func rul::parse_posts
+local %pos = 0
+local %len = 1
+local %id_off = 2
+local %id_len = 3
+local %t_off = 4
+local %t_len = 5
+local %ts = 6
+local %tl = 7
+local %koff = 8
+local %klen = 9
+local %pcnt = 10
+local %pcap = 11
+local %rcnt = 12
+local %rcap = 13
+RegionStore i64x1 13 SC_POS 0
+RegionStore i64x1 13 SC_STR_LEN 0
+RegionNew u8x1 1 65536
+RegionStore i64x1 13 SC_STR_CAP 65536
+RegionNew i64x1 2 49152
+RegionStore i64x1 13 SC_POST_CNT 0
+RegionStore i64x1 13 SC_POST_CAP 8192
+RegionNew i64x1 3 65536
+RegionStore i64x1 13 SC_RTAG_CNT 0
+RegionStore i64x1 13 SC_RTAG_CAP 32768
+
+%len = RegionLoad i64x1 13 SC_IN_LEN
+_ = Call rul::skip_ws()
+%pos = RegionLoad i64x1 13 SC_POS
+$ok0 = CmpLt %pos %len
+$bad0 = MaskNot $ok0
+If $bad0
+_ = Call rul::fail(K_ERR_JSON.off, K_ERR_JSON.len)
+End
+$b0 = RegionLoad u8x1 0 %pos
+$b0i = Cast i64x1 $b0
+$is_lb = CmpEq $b0i 91
+$no_lb = MaskNot $is_lb
+If $no_lb
+_ = Call rul::fail(K_ERR_JSON.off, K_ERR_JSON.len)
+End
+%pos = Add %pos 1
+RegionStore i64x1 13 SC_POS %pos
+_ = Call rul::skip_ws()
+%pos = RegionLoad i64x1 13 SC_POS
+$ok1 = CmpLt %pos %len
+$bad1 = MaskNot $ok1
+If $bad1
+_ = Call rul::fail(K_ERR_JSON.off, K_ERR_JSON.len)
+End
+$b1 = RegionLoad u8x1 0 %pos
+$b1i = Cast i64x1 $b1
+$is_empty = CmpEq $b1i 93
+If $is_empty
+%pos = Add %pos 1
+RegionStore i64x1 13 SC_POS %pos
+Return 0
+End
+
+Block
+Loop
+_ = Call rul::skip_ws()
+%pos = RegionLoad i64x1 13 SC_POS
+$po_ok = CmpLt %pos %len
+$po_bad = MaskNot $po_ok
+If $po_bad
+_ = Call rul::fail(K_ERR_JSON.off, K_ERR_JSON.len)
+End
+$ob = RegionLoad u8x1 0 %pos
+$obi = Cast i64x1 $ob
+$is_lc = CmpEq $obi 123
+$no_lc = MaskNot $is_lc
+If $no_lc
+_ = Call rul::fail(K_ERR_JSON.off, K_ERR_JSON.len)
+End
+%pos = Add %pos 1
+RegionStore i64x1 13 SC_POS %pos
+
+%id_off = 0
+%id_len = 0
+%t_off = 0
+%t_len = 0
+%ts = RegionLoad i64x1 13 SC_RTAG_CNT
+%tl = 0
+
+_ = Call rul::skip_ws()
+%pos = RegionLoad i64x1 13 SC_POS
+$f0_ok = CmpLt %pos %len
+$f0_bad = MaskNot $f0_ok
+If $f0_bad
+_ = Call rul::fail(K_ERR_JSON.off, K_ERR_JSON.len)
+End
+$fb = RegionLoad u8x1 0 %pos
+$fbi = Cast i64x1 $fb
+$o_empty = CmpEq $fbi 125
+If $o_empty
+%pos = Add %pos 1
+RegionStore i64x1 13 SC_POS %pos
+Else
+Block
+Loop
+_ = Call rul::skip_ws()
+_ = Call rul::parse_string()
+%koff = RegionLoad i64x1 13 SC_TMP_OFF
+%klen = RegionLoad i64x1 13 SC_TMP_LEN
+# Reclaim key bytes from R_STR after checking key name
+$is_id = Call rul::str_eq_seg(%koff, %klen, K_KEY_ID.off, K_KEY_ID.len)
+$is_title = Call rul::str_eq_seg(%koff, %klen, K_KEY_TITLE.off, K_KEY_TITLE.len)
+$is_tags = Call rul::str_eq_seg(%koff, %klen, K_KEY_TAGS.off, K_KEY_TAGS.len)
+RegionStore i64x1 13 SC_STR_LEN %koff
+
+_ = Call rul::skip_ws()
+%pos = RegionLoad i64x1 13 SC_POS
+$col_ok = CmpLt %pos %len
+$col_bad = MaskNot $col_ok
+If $col_bad
+_ = Call rul::fail(K_ERR_JSON.off, K_ERR_JSON.len)
+End
+$cb = RegionLoad u8x1 0 %pos
+$cbi = Cast i64x1 $cb
+$is_col = CmpEq $cbi 58
+$no_col = MaskNot $is_col
+If $no_col
+_ = Call rul::fail(K_ERR_JSON.off, K_ERR_JSON.len)
+End
+%pos = Add %pos 1
+RegionStore i64x1 13 SC_POS %pos
+_ = Call rul::skip_ws()
+
+$m_id = CmpEq $is_id 1
+If $m_id
+_ = Call rul::parse_string()
+%id_off = RegionLoad i64x1 13 SC_TMP_OFF
+%id_len = RegionLoad i64x1 13 SC_TMP_LEN
+Else
+$m_title = CmpEq $is_title 1
+If $m_title
+_ = Call rul::parse_string()
+%t_off = RegionLoad i64x1 13 SC_TMP_OFF
+%t_len = RegionLoad i64x1 13 SC_TMP_LEN
+Else
+$m_tags = CmpEq $is_tags 1
+If $m_tags
+%pos = RegionLoad i64x1 13 SC_POS
+$ta_ok = CmpLt %pos %len
+$ta_bad = MaskNot $ta_ok
+If $ta_bad
+_ = Call rul::fail(K_ERR_JSON.off, K_ERR_JSON.len)
+End
+$tb = RegionLoad u8x1 0 %pos
+$tbi = Cast i64x1 $tb
+$is_tlb = CmpEq $tbi 91
+$no_tlb = MaskNot $is_tlb
+If $no_tlb
+_ = Call rul::fail(K_ERR_JSON.off, K_ERR_JSON.len)
+End
+%pos = Add %pos 1
+RegionStore i64x1 13 SC_POS %pos
+_ = Call rul::skip_ws()
+%pos = RegionLoad i64x1 13 SC_POS
+$te_ok = CmpLt %pos %len
+$te_bad = MaskNot $te_ok
+If $te_bad
+_ = Call rul::fail(K_ERR_JSON.off, K_ERR_JSON.len)
+End
+$teb = RegionLoad u8x1 0 %pos
+$tebi = Cast i64x1 $teb
+$tags_empty = CmpEq $tebi 93
+If $tags_empty
+%pos = Add %pos 1
+RegionStore i64x1 13 SC_POS %pos
+Else
+Block
+Loop
+_ = Call rul::skip_ws()
+_ = Call rul::parse_string()
+$tag_off = RegionLoad i64x1 13 SC_TMP_OFF
+$tag_len = RegionLoad i64x1 13 SC_TMP_LEN
+%rcnt = RegionLoad i64x1 13 SC_RTAG_CNT
+%rcap = RegionLoad i64x1 13 SC_RTAG_CAP
+$r_ok = CmpLt %rcnt %rcap
+$r_grow = MaskNot $r_ok
+If $r_grow
+$r_delta = Mul %rcap 2
+_ = RegionGrow i64x1 3 $r_delta
+%rcap = Mul %rcap 2
+RegionStore i64x1 13 SC_RTAG_CAP %rcap
+End
+$r_idx = Mul %rcnt 2
+RegionStore i64x1 3 $r_idx $tag_off
+$r_idx1 = Add $r_idx 1
+RegionStore i64x1 3 $r_idx1 $tag_len
+%rcnt = Add %rcnt 1
+RegionStore i64x1 13 SC_RTAG_CNT %rcnt
+%tl = Add %tl 1
+
+_ = Call rul::skip_ws()
+%pos = RegionLoad i64x1 13 SC_POS
+$tn_ok = CmpLt %pos %len
+$tn_bad = MaskNot $tn_ok
+If $tn_bad
+_ = Call rul::fail(K_ERR_JSON.off, K_ERR_JSON.len)
+End
+$tnb = RegionLoad u8x1 0 %pos
+$tnbi = Cast i64x1 $tnb
+$is_trb = CmpEq $tnbi 93
+If $is_trb
+%pos = Add %pos 1
+RegionStore i64x1 13 SC_POS %pos
+Br 2
+End
+$is_tcom = CmpEq $tnbi 44
+$no_tcom = MaskNot $is_tcom
+If $no_tcom
+_ = Call rul::fail(K_ERR_JSON.off, K_ERR_JSON.len)
+End
+%pos = Add %pos 1
+RegionStore i64x1 13 SC_POS %pos
+Br 0
+End
+End
+End
+Else
+_ = Call rul::skip_value()
+End
+End
+End
+
+_ = Call rul::skip_ws()
+%pos = RegionLoad i64x1 13 SC_POS
+$fn_ok = CmpLt %pos %len
+$fn_bad = MaskNot $fn_ok
+If $fn_bad
+_ = Call rul::fail(K_ERR_JSON.off, K_ERR_JSON.len)
+End
+$fnb = RegionLoad u8x1 0 %pos
+$fnbi = Cast i64x1 $fnb
+$is_rc = CmpEq $fnbi 125
+If $is_rc
+%pos = Add %pos 1
+RegionStore i64x1 13 SC_POS %pos
+Br 2
+End
+$is_fcom = CmpEq $fnbi 44
+$no_fcom = MaskNot $is_fcom
+If $no_fcom
+_ = Call rul::fail(K_ERR_JSON.off, K_ERR_JSON.len)
+End
+%pos = Add %pos 1
+RegionStore i64x1 13 SC_POS %pos
+Br 0
+End
+End
+End
+
+# Append post record to R_POSTS
+%pcnt = RegionLoad i64x1 13 SC_POST_CNT
+%pcap = RegionLoad i64x1 13 SC_POST_CAP
+$p_ok = CmpLt %pcnt %pcap
+$p_grow = MaskNot $p_ok
+If $p_grow
+$p_delta = Mul %pcap 6
+_ = RegionGrow i64x1 2 $p_delta
+%pcap = Mul %pcap 2
+RegionStore i64x1 13 SC_POST_CAP %pcap
+End
+$pbase = Mul %pcnt 6
+RegionStore i64x1 2 $pbase %id_off
+$p1 = Add $pbase 1
+RegionStore i64x1 2 $p1 %id_len
+$p2 = Add $pbase 2
+RegionStore i64x1 2 $p2 %t_off
+$p3 = Add $pbase 3
+RegionStore i64x1 2 $p3 %t_len
+$p4 = Add $pbase 4
+RegionStore i64x1 2 $p4 %ts
+$p5 = Add $pbase 5
+RegionStore i64x1 2 $p5 %tl
+%pcnt = Add %pcnt 1
+RegionStore i64x1 13 SC_POST_CNT %pcnt
+
+_ = Call rul::skip_ws()
+%pos = RegionLoad i64x1 13 SC_POS
+$an_ok = CmpLt %pos %len
+$an_bad = MaskNot $an_ok
+If $an_bad
+_ = Call rul::fail(K_ERR_JSON.off, K_ERR_JSON.len)
+End
+$anb = RegionLoad u8x1 0 %pos
+$anbi = Cast i64x1 $anb
+$is_rb = CmpEq $anbi 93
+If $is_rb
+%pos = Add %pos 1
+RegionStore i64x1 13 SC_POS %pos
+Br 2
+End
+$is_acom = CmpEq $anbi 44
+$no_acom = MaskNot $is_acom
+If $no_acom
+_ = Call rul::fail(K_ERR_JSON.off, K_ERR_JSON.len)
+End
+%pos = Add %pos 1
+RegionStore i64x1 13 SC_POS %pos
+Br 0
+End
+End
+
+_ = Call rul::skip_ws()
+%pos = RegionLoad i64x1 13 SC_POS
+$trailing = CmpLt %pos %len
+If $trailing
+_ = Call rul::fail(K_ERR_JSON.off, K_ERR_JSON.len)
+End
+%pcnt = RegionLoad i64x1 13 SC_POST_CNT
+End %pcnt
+
+# ---------------------------------------------------------------------------
+# 17: rul::fnv1a_str(off, len) -> i64
+# ---------------------------------------------------------------------------
+Func rul::fnv1a_str
+local %off = 0
+local %len = 1
+local %h = 2
+local %i = 3
+%h = FNV_OFFSET
+%i = 0
+Block
+Loop
+$lt = CmpLt %i %len
+$dn = MaskNot $lt
+BrIf $dn 1
+$p = Add %off %i
+$b = RegionLoad u8x1 1 $p
+$bi = Cast i64x1 $b
+$x = BitXor %h $bi
+%h = Mul $x FNV_PRIME
+%i = Add %i 1
+Br 0
+End
+End
+End %h
+
+# ---------------------------------------------------------------------------
+# 18: rul::ht_rehash(new_cap) -> i64
+# Rebuilds R_HT_OFF/LEN/ID from unique tag list stored in R_TAG_BITS[tid*2..+2].
+# ---------------------------------------------------------------------------
+Func rul::ht_rehash
+local %new_cap = 0
+local %mask = 1
+local %i = 2
+local %tcnt = 3
+local %slot = 4
+RegionNew i64x1 4 %new_cap
+RegionNew i64x1 5 %new_cap
+RegionNew i64x1 6 %new_cap
+%i = 0
+Block
+Loop
+$lt = CmpLt %i %new_cap
+$dn = MaskNot $lt
+BrIf $dn 1
+RegionStore i64x1 4 %i -1
+%i = Add %i 1
+Br 0
+End
+End
+RegionStore i64x1 13 SC_HT_CAP %new_cap
+%mask = Sub %new_cap 1
+%tcnt = RegionLoad i64x1 13 SC_TAG_CNT
+%i = 0
+Block
+Loop
+$lt2 = CmpLt %i %tcnt
+$dn2 = MaskNot $lt2
+BrIf $dn2 1
+$t2 = Mul %i 2
+$toff = RegionLoad i64x1 9 $t2
+$t2p1 = Add $t2 1
+$tlen = RegionLoad i64x1 9 $t2p1
+$h = Call rul::fnv1a_str($toff, $tlen)
+%slot = BitAnd $h %mask
+Block
+Loop
+$cur = RegionLoad i64x1 4 %slot
+$empty = CmpEq $cur -1
+If $empty
+RegionStore i64x1 4 %slot $toff
+RegionStore i64x1 5 %slot $tlen
+RegionStore i64x1 6 %slot %i
+Br 2
+End
+$next = Add %slot 1
+%slot = BitAnd $next %mask
+Br 0
+End
+End
+%i = Add %i 1
+Br 0
+End
+End
+End 0
+
+# ---------------------------------------------------------------------------
+# 19: rul::intern_tag(off, len) -> i64 (tag_id)
+# ---------------------------------------------------------------------------
+Func rul::intern_tag
+local %off = 0
+local %len = 1
+local %cap = 2
+local %tcnt = 3
+local %mask = 4
+local %slot = 5
+%cap = RegionLoad i64x1 13 SC_HT_CAP
+%tcnt = RegionLoad i64x1 13 SC_TAG_CNT
+$lhs = Add %tcnt 1
+$lhs10 = Mul $lhs 10
+$rhs7 = Mul %cap 7
+$need_grow = CmpLt $lhs10 $rhs7
+$do_grow = MaskNot $need_grow
+If $do_grow
+$nc = Mul %cap 2
+_ = Call rul::ht_rehash($nc)
+%cap = $nc
+End
+%mask = Sub %cap 1
+$h = Call rul::fnv1a_str(%off, %len)
+%slot = BitAnd $h %mask
+Block
+Loop
+$cur_off = RegionLoad i64x1 4 %slot
+$empty = CmpEq $cur_off -1
+If $empty
+# Store unique tag string span in R_TAG_BITS[tcnt*2..+2] for rehashing
+$t2 = Mul %tcnt 2
+$tcap = RegionLen 9
+$need_tb = Add $t2 2
+$tb_ok = CmpLt $need_tb $tcap
+$tb_grow = MaskNot $tb_ok
+If $tb_grow
+_ = RegionGrow i64x1 9 2048
+End
+RegionStore i64x1 9 $t2 %off
+$t2p1 = Add $t2 1
+RegionStore i64x1 9 $t2p1 %len
+RegionStore i64x1 4 %slot %off
+RegionStore i64x1 5 %slot %len
+RegionStore i64x1 6 %slot %tcnt
+$ntcnt = Add %tcnt 1
+RegionStore i64x1 13 SC_TAG_CNT $ntcnt
+Return %tcnt
+End
+$cur_len = RegionLoad i64x1 5 %slot
+$eq = Call rul::str_eq_str($cur_off, $cur_len, %off, %len)
+$hit = CmpEq $eq 1
+If $hit
+$tid = RegionLoad i64x1 6 %slot
+Return $tid
+End
+$next = Add %slot 1
+%slot = BitAnd $next %mask
+Br 0
+End
+End
+End 0
+
+# ---------------------------------------------------------------------------
+# 20: rul::build_index(n) -> i64 (returns words)
+# Timed: interns all UTF-8 tag strings, deduplicates per-post tags, builds
+# per-tag 64-bit post bitsets in R_TAG_BITS.
+# ---------------------------------------------------------------------------
+Func rul::build_index
+local %n = 0
+local %i = 1
+local %k = 2
+local %rstart = 3
+local %rlen = 4
+local %tstart = 5
+local %tlen = 6
+local %tid = 7
+local %q = 8
+local %dup = 9
+local %max_tl = 10
+local %words = 11
+local %w = 12
+local %bit = 13
+
+# Initialize tag hash table (1024 slots) and temporary unique-tag table in R_TAG_BITS
+RegionStore i64x1 13 SC_TAG_CNT 0
+RegionNew i64x1 9 2048
+_ = Call rul::ht_rehash(1024)
+
+$total_rtags = RegionLoad i64x1 13 SC_RTAG_CNT
+$tids_cap = Add $total_rtags 1
+RegionNew i64x1 7 $tids_cap
+$span_cap = Mul %n 2
+$span_alloc = Add $span_cap 1
+RegionNew i64x1 8 $span_alloc
+RegionStore i64x1 13 SC_TID_CNT 0
+%max_tl = 0
+
+%i = 0
+Block
+Loop
+$lt = CmpLt %i %n
+$dn = MaskNot $lt
+BrIf $dn 1
+$pbase = Mul %i 6
+$p4 = Add $pbase 4
+$p5 = Add $pbase 5
+%rstart = RegionLoad i64x1 2 $p4
+%rlen = RegionLoad i64x1 2 $p5
+%tstart = RegionLoad i64x1 13 SC_TID_CNT
+%tlen = 0
+%k = 0
+Block
+Loop
+$klt = CmpLt %k %rlen
+$kdn = MaskNot $klt
+BrIf $kdn 1
+$ri = Add %rstart %k
+$ri2 = Mul $ri 2
+$soff = RegionLoad i64x1 3 $ri2
+$ri2p1 = Add $ri2 1
+$slen = RegionLoad i64x1 3 $ri2p1
+%tid = Call rul::intern_tag($soff, $slen)
+# Deduplicate tags within a single post
+%dup = 0
+%q = 0
+Block
+Loop
+$qlt = CmpLt %q %tlen
+$qdn = MaskNot $qlt
+BrIf $qdn 1
+$qi = Add %tstart %q
+$prev = RegionLoad i64x1 7 $qi
+$same = CmpEq $prev %tid
+If $same
+%dup = 1
+Br 2
+End
+%q = Add %q 1
+Br 0
+End
+End
+$is_new = CmpEq %dup 0
+If $is_new
+$dst = Add %tstart %tlen
+RegionStore i64x1 7 $dst %tid
+%tlen = Add %tlen 1
+End
+%k = Add %k 1
+Br 0
+End
+End
+$ntid_cnt = Add %tstart %tlen
+RegionStore i64x1 13 SC_TID_CNT $ntid_cnt
+$sp_off = Mul %i 2
+RegionStore i64x1 8 $sp_off %tstart
+$sp_off1 = Add $sp_off 1
+RegionStore i64x1 8 $sp_off1 %tlen
+$gt_max = CmpGt %tlen %max_tl
+If $gt_max
+%max_tl = %tlen
+End
+%i = Add %i 1
+Br 0
+End
+End
+
+$too_many = CmpGt %max_tl 255
+If $too_many
+_ = Call rul::fail(K_ERR_TAGS.off, K_ERR_TAGS.len)
+End
+RegionStore i64x1 13 SC_MAX_TLEN %max_tl
+
+# Allocate and build per-tag bitsets: tag_count * words
+$n63 = Add %n 63
+%words = ShrU $n63 6
+$tag_cnt = RegionLoad i64x1 13 SC_TAG_CNT
+$total_words = Mul $tag_cnt %words
+$alloc_words = Add $total_words 1
+RegionNew i64x1 9 $alloc_words
+
+%i = 0
+Block
+Loop
+$lt2 = CmpLt %i %n
+$dn2 = MaskNot $lt2
+BrIf $dn2 1
+$sp = Mul %i 2
+%tstart = RegionLoad i64x1 8 $sp
+$sp1 = Add $sp 1
+%tlen = RegionLoad i64x1 8 $sp1
+%w = ShrU %i 6
+$bpos = BitAnd %i 63
+%bit = Shl 1 $bpos
+%k = 0
+Block
+Loop
+$klt2 = CmpLt %k %tlen
+$kdn2 = MaskNot $klt2
+BrIf $kdn2 1
+$ti = Add %tstart %k
+%tid = RegionLoad i64x1 7 $ti
+$row = Mul %tid %words
+$at = Add $row %w
+$old = RegionLoad i64x1 9 $at
+$nv = BitOr $old %bit
+RegionStore i64x1 9 $at $nv
+%k = Add %k 1
+Br 0
+End
+End
+%i = Add %i 1
+Br 0
+End
+End
+End %words
+
+# ---------------------------------------------------------------------------
+# 21: rul::ctz64(v) -> i64 (trailing zero bits of nonzero i64)
+# ---------------------------------------------------------------------------
+Func rul::ctz64
+local %v = 0
+local %z = 1
+%z = 0
+$lo32 = BitAnd %v 4294967295
+$z32 = CmpEq $lo32 0
+If $z32
+%z = Add %z 32
+%v = ShrU %v 32
+End
+$lo16 = BitAnd %v 65535
+$z16 = CmpEq $lo16 0
+If $z16
+%z = Add %z 16
+%v = ShrU %v 16
+End
+$lo8 = BitAnd %v 255
+$z8 = CmpEq $lo8 0
+If $z8
+%z = Add %z 8
+%v = ShrU %v 8
+End
+$lo4 = BitAnd %v 15
+$z4 = CmpEq $lo4 0
+If $z4
+%z = Add %z 4
+%v = ShrU %v 4
+End
+$lo2 = BitAnd %v 3
+$z2 = CmpEq $lo2 0
+If $z2
+%z = Add %z 2
+%v = ShrU %v 2
+End
+$lo1 = BitAnd %v 1
+$z1 = CmpEq $lo1 0
+If $z1
+%z = Add %z 1
+End
+End %z
+
+# ---------------------------------------------------------------------------
+# 22: rul::insert_top5(score, post_idx) -> i64 (returns updated min_tags)
+# ---------------------------------------------------------------------------
+Func rul::insert_top5
+local %score = 0
+local %pidx = 1
+local %u = 2
+%u = 4
+Block
+Loop
+$gt0 = CmpGt %u 0
+$dn0 = MaskNot $gt0
+BrIf $dn0 1
+$prev_u = Sub %u 1
+$ps_off = Add SC_TOP_SCORE $prev_u
+$prev_s = RegionLoad i64x1 13 $ps_off
+$better = CmpGt %score $prev_s
+$stop = MaskNot $better
+BrIf $stop 1
+$cs_off = Add SC_TOP_SCORE %u
+RegionStore i64x1 13 $cs_off $prev_s
+$pi_off = Add SC_TOP_IDX $prev_u
+$prev_i = RegionLoad i64x1 13 $pi_off
+$ci_off = Add SC_TOP_IDX %u
+RegionStore i64x1 13 $ci_off $prev_i
+%u = $prev_u
+Br 0
+End
+End
+$ins_s = Add SC_TOP_SCORE %u
+RegionStore i64x1 13 $ins_s %score
+$ins_i = Add SC_TOP_IDX %u
+RegionStore i64x1 13 $ins_i %pidx
+$min_off = Add SC_TOP_SCORE 4
+$new_min = RegionLoad i64x1 13 $min_off
+End $new_min
+
+# ---------------------------------------------------------------------------
+# 23: rul::finish_top5(self_i, n) -> i64
+# Ensures all 5 slots hold distinct valid post indices != self_i (when n > 1)
+# and writes them to R_TOP5[self_i * 5 .. +5].
+# ---------------------------------------------------------------------------
+Func rul::finish_top5
+local %self_i = 0
+local %n = 1
+local %slot = 2
+local %valid = 3
+local %q = 4
+local %cand = 5
+local %used = 6
+local %s_idx = 7
+%slot = 0
+Block
+Loop
+$slt = CmpLt %slot 5
+$sdn = MaskNot $slt
+BrIf $sdn 1
+$so = Add SC_TOP_SCORE %slot
+$sc = RegionLoad i64x1 13 $so
+$io = Add SC_TOP_IDX %slot
+%s_idx = RegionLoad i64x1 13 $io
+$gt0 = CmpGt $sc 0
+$neq_self = CmpEq %s_idx %self_i
+$nself = MaskNot $neq_self
+$ok = MaskAnd $gt0 $nself
+%valid = 0
+If $ok
+%valid = 1
+%q = 0
+Block
+Loop
+$qlt = CmpLt %q %slot
+$qdn = MaskNot $qlt
+BrIf $qdn 1
+$qio = Add SC_TOP_IDX %q
+$qi = RegionLoad i64x1 13 $qio
+$dup = CmpEq $qi %s_idx
+If $dup
+%valid = 0
+Br 2
+End
+%q = Add %q 1
+Br 0
+End
+End
+End
+$need_fill = CmpEq %valid 0
+If $need_fill
+%cand = 0
+Block
+Loop
+$clt = CmpLt %cand %n
+$cdn = MaskNot $clt
+BrIf $cdn 1
+$is_self = CmpEq %cand %self_i
+$not_self = MaskNot $is_self
+If $not_self
+%used = 0
+%q = 0
+Block
+Loop
+$q2lt = CmpLt %q 5
+$q2dn = MaskNot $q2lt
+BrIf $q2dn 1
+$not_me = CmpEq %q %slot
+$diff_slot = MaskNot $not_me
+If $diff_slot
+$q2io = Add SC_TOP_IDX %q
+$q2i = RegionLoad i64x1 13 $q2io
+$same_c = CmpEq $q2i %cand
+If $same_c
+$q2so = Add SC_TOP_SCORE %q
+$q2s = RegionLoad i64x1 13 $q2so
+$q2pos = CmpGt $q2s 0
+$q2ear = CmpLt %q %slot
+$taken = MaskOr $q2pos $q2ear
+If $taken
+%used = 1
+Br 4
+End
+End
+End
+%q = Add %q 1
+Br 0
+End
+End
+$free = CmpEq %used 0
+If $free
+RegionStore i64x1 13 $io %cand
+Br 3
+End
+End
+%cand = Add %cand 1
+Br 0
+End
+End
+End
+%slot = Add %slot 1
+Br 0
+End
+End
+
+$base = Mul %self_i 5
+%slot = 0
+Block
+Loop
+$wlt = CmpLt %slot 5
+$wdn = MaskNot $wlt
+BrIf $wdn 1
+$rio = Add SC_TOP_IDX %slot
+$ri = RegionLoad i64x1 13 $rio
+$dst = Add $base %slot
+RegionStore i64x1 11 $dst $ri
+%slot = Add %slot 1
+Br 0
+End
+End
+End 0
+
+# ---------------------------------------------------------------------------
+# 24: rul::scan_post_3p(self_i, words, tag_start, tag_len) -> i64
+# General 3-bitplane (max_tag_len <= 7) bit-sliced counter over all words
+# using 3-way carry-save addition + 1-tag tail (works for any tag_len in 0..7).
+# Zero Call instructions inside the function so hot loop locals stay in GPRs.
+# ---------------------------------------------------------------------------
+Func rul::scan_post_3p
+local %self_i = 0
+local %words = 1
+local %tag_start = 2
+local %tag_len = 3
+local %w = 4
+local %k = 5
+local %p0 = 6
+local %p1 = 7
+local %p2 = 8
+local %nb0 = 9
+local %nb1 = 10
+local %nb2 = 11
+local %k3 = 12
+local %r0 = 13
+local %r1 = 14
+local %r2 = 15
+local %hits = 16
+local %cv = 17
+local %cz = 18
+local %u = 19
+
+# Precompute row offsets (loop-invariant across words)
+%k = 0
+Block
+Loop
+$rlt = CmpLt %k %tag_len
+$rdn = MaskNot $rlt
+BrIf $rdn 1
+$ti = Add %tag_start %k
+$tid = RegionLoad i64x1 7 $ti
+$row = Mul $tid %words
+RegionStore i64x1 10 %k $row
+%k = Add %k 1
+Br 0
+End
+End
+
+# Reset top5 scratch
+%k = 0
+Block
+Loop
+$zlt = CmpLt %k 5
+$zdn = MaskNot $zlt
+BrIf $zdn 1
+$zso = Add SC_TOP_SCORE %k
+RegionStore i64x1 13 $zso 0
+$zio = Add SC_TOP_IDX %k
+RegionStore i64x1 13 $zio 0
+%k = Add %k 1
+Br 0
+End
+End
+
+RegionStore i64x1 13 SC_MIN_TAGS 0
+$sw_val = ShrU %self_i 6
+RegionStore i64x1 13 SC_SELF_WORD $sw_val
+$sb_pos = BitAnd %self_i 63
+$sb = Shl 1 $sb_pos
+$snm = BitXor $sb -1
+RegionStore i64x1 13 SC_SELF_NMASK $snm
+
+%nb0 = -1
+%nb1 = -1
+%nb2 = -1
+%k3 = Sub %tag_len 2
+%r0 = 0
+%r1 = 0
+%r2 = 0
+$has3 = CmpGt %tag_len 2
+If $has3
+%r0 = RegionLoad i64x1 10 0
+%r1 = RegionLoad i64x1 10 1
+%r2 = RegionLoad i64x1 10 2
+End
+
+%w = 0
+Block
+Loop
+$wlt = CmpLt %w %words
+$wdn = MaskNot $wlt
+BrIf $wdn 1
+# Peel first 3-tag CSA step when tag_len >= 3; otherwise start at k = 0
+If $has3
+$i0 = Add %r0 %w
+$i1 = Add %r1 %w
+$i2 = Add %r2 %w
+$a0 = RegionLoad i64x1 9 $i0
+$b0w = RegionLoad i64x1 9 $i1
+$c0w = RegionLoad i64x1 9 $i2
+$x0 = BitXor $a0 $b0w
+%p0 = BitXor $x0 $c0w
+$t01 = BitAnd $a0 $b0w
+$t02 = BitAnd $x0 $c0w
+%p1 = BitOr $t01 $t02
+%p2 = 0
+%k = 3
+Else
+%p0 = 0
+%p1 = 0
+%p2 = 0
+%k = 0
+End
+# General 3-way CSA loop for remaining triples
+Block
+Loop
+$klt3 = CmpLt %k %k3
+$kdn3 = MaskNot $klt3
+BrIf $kdn3 1
+$ra = RegionLoad i64x1 10 %k
+$k1 = Add %k 1
+$rb = RegionLoad i64x1 10 $k1
+$k2 = Add %k 2
+$rc = RegionLoad i64x1 10 $k2
+$ia = Add $ra %w
+$ib = Add $rb %w
+$ic = Add $rc %w
+$a = RegionLoad i64x1 9 $ia
+$b = RegionLoad i64x1 9 $ib
+$c = RegionLoad i64x1 9 $ic
+$x1 = BitXor $a $b
+$s1 = BitXor $x1 $c
+$t1 = BitAnd $a $b
+$t2 = BitAnd $x1 $c
+$cy1 = BitOr $t1 $t2
+$c0 = BitAnd %p0 $s1
+%p0 = BitXor %p0 $s1
+$x2 = BitXor %p1 $cy1
+$np1 = BitXor $x2 $c0
+$t3 = BitAnd %p1 $cy1
+$t4 = BitAnd $x2 $c0
+$cy2 = BitOr $t3 $t4
+%p1 = $np1
+%p2 = BitXor %p2 $cy2
+%k = Add %k 3
+Br 0
+End
+End
+# General 1-tag ripple tail
+Block
+Loop
+$klt = CmpLt %k %tag_len
+$kdn = MaskNot $klt
+BrIf $kdn 1
+$rk = RegionLoad i64x1 10 %k
+$ik = Add $rk %w
+$vk = RegionLoad i64x1 9 $ik
+$rc0 = BitAnd %p0 $vk
+%p0 = BitXor %p0 $vk
+$rc1 = BitAnd %p1 $rc0
+%p1 = BitXor %p1 $rc0
+%p2 = BitXor %p2 $rc1
+%k = Add %k 1
+Br 0
+End
+End
+# Branchless 3-bit > min_tags comparator across 64 posts
+$g0 = BitAnd %p0 %nb0
+$u1 = BitAnd %p1 $g0
+$u2 = BitOr %p1 $g0
+$u3 = BitAnd $u2 %nb1
+$g1 = BitOr $u1 $u3
+$u4 = BitAnd %p2 $g1
+$u5 = BitOr %p2 $g1
+$u6 = BitAnd $u5 %nb2
+%hits = BitOr $u4 $u6
+$none = CmpEq %hits 0
+$some = MaskNot $none
+If $some
+$cur_sw = RegionLoad i64x1 13 SC_SELF_WORD
+$is_sw = CmpEq %w $cur_sw
+If $is_sw
+$cur_snm = RegionLoad i64x1 13 SC_SELF_NMASK
+%hits = BitAnd %hits $cur_snm
+End
+Block
+Loop
+$hz = CmpEq %hits 0
+BrIf $hz 1
+%cv = %hits
+%cz = 0
+$lo32 = BitAnd %cv 4294967295
+$z32 = CmpEq $lo32 0
+If $z32
+%cz = Add %cz 32
+%cv = ShrU %cv 32
+End
+$lo16 = BitAnd %cv 65535
+$z16 = CmpEq $lo16 0
+If $z16
+%cz = Add %cz 16
+%cv = ShrU %cv 16
+End
+$lo8 = BitAnd %cv 255
+$z8 = CmpEq $lo8 0
+If $z8
+%cz = Add %cz 8
+%cv = ShrU %cv 8
+End
+$lo4 = BitAnd %cv 15
+$z4 = CmpEq $lo4 0
+If $z4
+%cz = Add %cz 4
+%cv = ShrU %cv 4
+End
+$lo2 = BitAnd %cv 3
+$z2 = CmpEq $lo2 0
+If $z2
+%cz = Add %cz 2
+%cv = ShrU %cv 2
+End
+$lo1 = BitAnd %cv 1
+$z1 = CmpEq $lo1 0
+If $z1
+%cz = Add %cz 1
+End
+$hm1 = Sub %hits 1
+%hits = BitAnd %hits $hm1
+$p0s = ShrU %p0 %cz
+$b0 = BitAnd $p0s 1
+$p1s = ShrU %p1 %cz
+$b1 = BitAnd $p1s 1
+$p2s = ShrU %p2 %cz
+$b2 = BitAnd $p2s 1
+$c1s = Shl $b1 1
+$c2s = Shl $b2 2
+$c01 = BitOr $b0 $c1s
+$cnt = BitOr $c01 $c2s
+$cur_min = RegionLoad i64x1 13 SC_MIN_TAGS
+$gt_m = CmpGt $cnt $cur_min
+If $gt_m
+$wsh = Shl %w 6
+$pidx = Add $wsh %cz
+%u = 4
+Block
+Loop
+$ugt0 = CmpGt %u 0
+$udn0 = MaskNot $ugt0
+BrIf $udn0 1
+$prev_u = Sub %u 1
+$ps_off = Add SC_TOP_SCORE $prev_u
+$prev_s = RegionLoad i64x1 13 $ps_off
+$better = CmpGt $cnt $prev_s
+$istop = MaskNot $better
+BrIf $istop 1
+$cs_off = Add SC_TOP_SCORE %u
+RegionStore i64x1 13 $cs_off $prev_s
+$pi_off = Add SC_TOP_IDX $prev_u
+$prev_i = RegionLoad i64x1 13 $pi_off
+$ci_off = Add SC_TOP_IDX %u
+RegionStore i64x1 13 $ci_off $prev_i
+%u = $prev_u
+Br 0
+End
+End
+$ins_s = Add SC_TOP_SCORE %u
+RegionStore i64x1 13 $ins_s $cnt
+$ins_i = Add SC_TOP_IDX %u
+RegionStore i64x1 13 $ins_i $pidx
+$min_off = Add SC_TOP_SCORE 4
+$new_min = RegionLoad i64x1 13 $min_off
+RegionStore i64x1 13 SC_MIN_TAGS $new_min
+$m0 = BitAnd $new_min 1
+%nb0 = Sub $m0 1
+$mt1 = ShrU $new_min 1
+$m1 = BitAnd $mt1 1
+%nb1 = Sub $m1 1
+$mt2 = ShrU $new_min 2
+$m2 = BitAnd $mt2 1
+%nb2 = Sub $m2 1
+End
+Br 0
+End
+End
+End
+%w = Add %w 1
+Br 0
+End
+End
+End 0
+
+# ---------------------------------------------------------------------------
+# 25: rul::scan_post_8p(self_i, words, tag_start, tag_len) -> i64
+# General up-to-8-bitplane (max_tag_len <= 255) bit-sliced counter.
+# ---------------------------------------------------------------------------
+Func rul::scan_post_8p
+local %self_i = 0
+local %words = 1
+local %tag_start = 2
+local %tag_len = 3
+local %w = 4
+local %k = 5
+local %pl = 6
+local %pcnt = 7
+local %carry = 8
+local %min_tags = 9
+local %self_word = 10
+local %self_nmask = 11
+local %hits = 12
+local %cnt = 13
+
+%pcnt = RegionLoad i64x1 13 SC_PLANE_CNT
+
+# Precompute row offsets
+%k = 0
+Block
+Loop
+$rlt = CmpLt %k %tag_len
+$rdn = MaskNot $rlt
+BrIf $rdn 1
+$ti = Add %tag_start %k
+$tid = RegionLoad i64x1 7 $ti
+$row = Mul $tid %words
+RegionStore i64x1 10 %k $row
+%k = Add %k 1
+Br 0
+End
+End
+
+# Reset top5 and nb masks
+%k = 0
+Block
+Loop
+$zlt = CmpLt %k 5
+$zdn = MaskNot $zlt
+BrIf $zdn 1
+$zso = Add SC_TOP_SCORE %k
+RegionStore i64x1 13 $zso 0
+$zio = Add SC_TOP_IDX %k
+RegionStore i64x1 13 $zio 0
+%k = Add %k 1
+Br 0
+End
+End
+%pl = 0
+Block
+Loop
+$nlt = CmpLt %pl %pcnt
+$ndn = MaskNot $nlt
+BrIf $ndn 1
+$nbo = Add SC_NB %pl
+RegionStore i64x1 13 $nbo -1
+%pl = Add %pl 1
+Br 0
+End
+End
+
+%min_tags = 0
+%self_word = ShrU %self_i 6
+$sb_pos = BitAnd %self_i 63
+$sb = Shl 1 $sb_pos
+%self_nmask = BitXor $sb -1
+
+%w = 0
+Block
+Loop
+$wlt = CmpLt %w %words
+$wdn = MaskNot $wlt
+BrIf $wdn 1
+%pl = 0
+Block
+Loop
+$plt0 = CmpLt %pl %pcnt
+$pdn0 = MaskNot $plt0
+BrIf $pdn0 1
+$po0 = Add SC_PLANES %pl
+RegionStore i64x1 13 $po0 0
+%pl = Add %pl 1
+Br 0
+End
+End
+%k = 0
+Block
+Loop
+$klt = CmpLt %k %tag_len
+$kdn = MaskNot $klt
+BrIf $kdn 1
+$rk = RegionLoad i64x1 10 %k
+$ik = Add $rk %w
+%carry = RegionLoad i64x1 9 $ik
+%pl = 0
+Block
+Loop
+$cz = CmpEq %carry 0
+BrIf $cz 1
+$plt = CmpLt %pl %pcnt
+$pdn = MaskNot $plt
+BrIf $pdn 1
+$po = Add SC_PLANES %pl
+$pv = RegionLoad i64x1 13 $po
+$nc = BitAnd $pv %carry
+$np = BitXor $pv %carry
+RegionStore i64x1 13 $po $np
+%carry = $nc
+%pl = Add %pl 1
+Br 0
+End
+End
+%k = Add %k 1
+Br 0
+End
+End
+# General N-bit > min_tags comparator
+%hits = 0
+%pl = 0
+Block
+Loop
+$clt = CmpLt %pl %pcnt
+$cdn = MaskNot $clt
+BrIf $cdn 1
+$po2 = Add SC_PLANES %pl
+$pv2 = RegionLoad i64x1 13 $po2
+$nbo2 = Add SC_NB %pl
+$nbv = RegionLoad i64x1 13 $nbo2
+$u1 = BitAnd $pv2 %hits
+$u2 = BitOr $pv2 %hits
+$u3 = BitAnd $u2 $nbv
+%hits = BitOr $u1 $u3
+%pl = Add %pl 1
+Br 0
+End
+End
+
+$none = CmpEq %hits 0
+$some = MaskNot $none
+If $some
+$is_sw = CmpEq %w %self_word
+If $is_sw
+%hits = BitAnd %hits %self_nmask
+End
+Block
+Loop
+$hz = CmpEq %hits 0
+BrIf $hz 1
+$bit = Call rul::ctz64(%hits)
+$hm1 = Sub %hits 1
+%hits = BitAnd %hits $hm1
+%cnt = 0
+%pl = 0
+Block
+Loop
+$elt = CmpLt %pl %pcnt
+$edn = MaskNot $elt
+BrIf $edn 1
+$po3 = Add SC_PLANES %pl
+$pv3 = RegionLoad i64x1 13 $po3
+$pv3s = ShrU $pv3 $bit
+$bv = BitAnd $pv3s 1
+$bs = Shl $bv %pl
+%cnt = BitOr %cnt $bs
+%pl = Add %pl 1
+Br 0
+End
+End
+$gt_m = CmpGt %cnt %min_tags
+If $gt_m
+$wsh = Shl %w 6
+$pidx = Add $wsh $bit
+%min_tags = Call rul::insert_top5(%cnt, $pidx)
+%pl = 0
+Block
+Loop
+$ult = CmpLt %pl %pcnt
+$udn = MaskNot $ult
+BrIf $udn 1
+$mtp = ShrU %min_tags %pl
+$mb = BitAnd $mtp 1
+$nbm = Sub $mb 1
+$nbo3 = Add SC_NB %pl
+RegionStore i64x1 13 $nbo3 $nbm
+%pl = Add %pl 1
+Br 0
+End
+End
+End
+Br 0
+End
+End
+End
+%w = Add %w 1
+Br 0
+End
+End
+End 0
+
+# ---------------------------------------------------------------------------
+# 26: rul::write_post_obj(post_idx) -> i64
+# Writes {"_id":...,"title":...,"tags":[...]}
+# ---------------------------------------------------------------------------
+Func rul::write_post_obj
+local %idx = 0
+local %base = 1
+local %ts = 2
+local %tl = 3
+local %k = 4
+%base = Mul %idx 6
+$id_off = RegionLoad i64x1 2 %base
+$p1 = Add %base 1
+$id_len = RegionLoad i64x1 2 $p1
+$p2 = Add %base 2
+$t_off = RegionLoad i64x1 2 $p2
+$p3 = Add %base 3
+$t_len = RegionLoad i64x1 2 $p3
+$p4 = Add %base 4
+%ts = RegionLoad i64x1 2 $p4
+$p5 = Add %base 5
+%tl = RegionLoad i64x1 2 $p5
+
+_ = Call rul::out_seg(K_JSON_ID.off, K_JSON_ID.len)
+_ = Call rul::out_json_str($id_off, $id_len)
+_ = Call rul::out_seg(K_JSON_TITLE.off, K_JSON_TITLE.len)
+_ = Call rul::out_json_str($t_off, $t_len)
+_ = Call rul::out_seg(K_JSON_TAGS.off, K_JSON_TAGS.len)
+%k = 0
+Block
+Loop
+$lt = CmpLt %k %tl
+$dn = MaskNot $lt
+BrIf $dn 1
+$gt0 = CmpGt %k 0
+If $gt0
+_ = Call rul::out_byte(44)
+End
+$ri = Add %ts %k
+$ri2 = Mul $ri 2
+$soff = RegionLoad i64x1 3 $ri2
+$ri2p1 = Add $ri2 1
+$slen = RegionLoad i64x1 3 $ri2p1
+_ = Call rul::out_json_str($soff, $slen)
+%k = Add %k 1
+Br 0
+End
+End
+_ = Call rul::out_seg(K_JSON_POST_END.off, K_JSON_POST_END.len)
+End 0
+
+# ---------------------------------------------------------------------------
+# 27: rul::write_output(n) -> i64
+# Opens ../../related_posts_rul.json and streams the full JSON array.
+# ---------------------------------------------------------------------------
+Func rul::write_output
+local %n = 0
+local %i = 1
+local %fd = 2
+local %base = 3
+local %ts = 4
+local %tl = 5
+local %k = 6
+
+# Copy output path to R_OUT[0..len]
+%i = 0
+Block
+Loop
+$plt = CmpLt %i K_OUT_PATH.len
+$pdn = MaskNot $plt
+BrIf $pdn 1
+$po = Add K_OUT_PATH.off %i
+$pb = ConstDataLoad u8x1 0 $po
+RegionStore u8x1 12 %i $pb
+%i = Add %i 1
+Br 0
+End
+End
+$c_off = ConstI64 i64x1 const_i64=0
+$c_len = ConstI64 i64x1 const_i64=K_OUT_PATH.len
+$c_fl = ConstI64 i64x1 const_i64=577
+$c_md = ConstI64 i64x1 const_i64=420
+$c_dfd = ConstI64 i64x1 const_i64=-100
+node $ca_open_out = CallArg i64x1 a=$c_off b=$c_len c=$c_fl d=$c_md
+%fd = SysOpenAt i64x1 a=$c_dfd b=12
+$bad_fd = CmpLt %fd 0
+If $bad_fd
+_ = Call rul::fail(K_ERR_IO.off, K_ERR_IO.len)
+End
+RegionStore i64x1 13 SC_OUT_FD %fd
+RegionStore i64x1 13 SC_OUT_POS 0
+
+_ = Call rul::out_byte(91)
+%i = 0
+Block
+Loop
+$lt = CmpLt %i %n
+$dn = MaskNot $lt
+BrIf $dn 1
+$gt0 = CmpGt %i 0
+If $gt0
+_ = Call rul::out_byte(44)
+End
+%base = Mul %i 6
+$id_off = RegionLoad i64x1 2 %base
+$p1 = Add %base 1
+$id_len = RegionLoad i64x1 2 $p1
+$p4 = Add %base 4
+%ts = RegionLoad i64x1 2 $p4
+$p5 = Add %base 5
+%tl = RegionLoad i64x1 2 $p5
+
+_ = Call rul::out_seg(K_JSON_ID.off, K_JSON_ID.len)
+_ = Call rul::out_json_str($id_off, $id_len)
+_ = Call rul::out_seg(K_JSON_TAGS.off, K_JSON_TAGS.len)
+%k = 0
+Block
+Loop
+$tlt = CmpLt %k %tl
+$tdn = MaskNot $tlt
+BrIf $tdn 1
+$kgt = CmpGt %k 0
+If $kgt
+_ = Call rul::out_byte(44)
+End
+$ri = Add %ts %k
+$ri2 = Mul $ri 2
+$soff = RegionLoad i64x1 3 $ri2
+$ri2p1 = Add $ri2 1
+$slen = RegionLoad i64x1 3 $ri2p1
+_ = Call rul::out_json_str($soff, $slen)
+%k = Add %k 1
+Br 0
+End
+End
+_ = Call rul::out_seg(K_JSON_REL.off, K_JSON_REL.len)
+$rbase = Mul %i 5
+%k = 0
+Block
+Loop
+$rlt = CmpLt %k 5
+$rdn = MaskNot $rlt
+BrIf $rdn 1
+$rgt = CmpGt %k 0
+If $rgt
+_ = Call rul::out_byte(44)
+End
+$rp_off = Add $rbase %k
+$rp_idx = RegionLoad i64x1 11 $rp_off
+_ = Call rul::write_post_obj($rp_idx)
+%k = Add %k 1
+Br 0
+End
+End
+_ = Call rul::out_seg(K_JSON_POST_END.off, K_JSON_POST_END.len)
+%i = Add %i 1
+Br 0
+End
+End
+_ = Call rul::out_byte(93)
+_ = Call rul::out_byte(10)
+_ = Call rul::out_flush()
+$rc = SysClose %fd
+$bad_cl = CmpLt $rc 0
+If $bad_cl
+_ = Call rul::fail(K_ERR_IO.off, K_ERR_IO.len)
+End
+End 0
+
+# ---------------------------------------------------------------------------
+# 28: rul::print_timing(elapsed_ns) -> i64
+# Prints "Processing time (w/o IO): <whole>.<frac3>ms\n" to stdout (fd 1).
+# ---------------------------------------------------------------------------
+Func rul::print_timing
+local %ns = 0
+local %whole = 1
+local %frac = 2
+local %pos = 3
+local %i = 4
+local %tmp = 5
+local %dstart = 6
+local %dend = 7
+%whole = Div %ns 1000000
+$rem_ns = Rem %ns 1000000
+%frac = Div $rem_ns 1000
+
+%pos = 0
+%i = 0
+Block
+Loop
+$lt = CmpLt %i K_TIMING_PRE.len
+$dn = MaskNot $lt
+BrIf $dn 1
+$so = Add K_TIMING_PRE.off %i
+$b = ConstDataLoad u8x1 0 $so
+RegionStore u8x1 12 %pos $b
+%pos = Add %pos 1
+%i = Add %i 1
+Br 0
+End
+End
+
+# Format whole milliseconds
+%dstart = %pos
+$is_z = CmpEq %whole 0
+If $is_z
+$zch = Cast u8x1 48
+RegionStore u8x1 12 %pos $zch
+%pos = Add %pos 1
+Else
+%tmp = %whole
+Block
+Loop
+$tz = CmpEq %tmp 0
+BrIf $tz 1
+$dig = Rem %tmp 10
+$ch = Add $dig 48
+$cb = Cast u8x1 $ch
+RegionStore u8x1 12 %pos $cb
+%pos = Add %pos 1
+%tmp = Div %tmp 10
+Br 0
+End
+End
+%dend = Sub %pos 1
+Block
+Loop
+$rlt = CmpLt %dstart %dend
+$rdn = MaskNot $rlt
+BrIf $rdn 1
+$bl = RegionLoad u8x1 12 %dstart
+$br = RegionLoad u8x1 12 %dend
+RegionStore u8x1 12 %dstart $br
+RegionStore u8x1 12 %dend $bl
+%dstart = Add %dstart 1
+%dend = Sub %dend 1
+Br 0
+End
+End
+End
+
+# '.' + 3-digit fractional milliseconds
+$dot = Cast u8x1 46
+RegionStore u8x1 12 %pos $dot
+%pos = Add %pos 1
+$f2 = Div %frac 100
+$f2a = Add $f2 48
+$f2c = Cast u8x1 $f2a
+RegionStore u8x1 12 %pos $f2c
+%pos = Add %pos 1
+$f1r = Rem %frac 100
+$f1 = Div $f1r 10
+$f1a = Add $f1 48
+$f1c = Cast u8x1 $f1a
+RegionStore u8x1 12 %pos $f1c
+%pos = Add %pos 1
+$f0 = Rem %frac 10
+$f0a = Add $f0 48
+$f0c = Cast u8x1 $f0a
+RegionStore u8x1 12 %pos $f0c
+%pos = Add %pos 1
+
+%i = 0
+Block
+Loop
+$slt = CmpLt %i K_TIMING_SUF.len
+$sdn = MaskNot $slt
+BrIf $sdn 1
+$so2 = Add K_TIMING_SUF.off %i
+$b2 = ConstDataLoad u8x1 0 $so2
+RegionStore u8x1 12 %pos $b2
+%pos = Add %pos 1
+%i = Add %i 1
+Br 0
+End
+End
+_ = Call rul::write_all(1, 0, %pos)
+End 0
+
+# ---------------------------------------------------------------------------
+# 29: rul::main() -> i64
+# ---------------------------------------------------------------------------
+$entry = Func rul::main
+local %i = 0
+local %fd = 1
+local %fsize = 2
+local %got = 3
+local %n = 4
+local %t0 = 5
+local %t1 = 6
+local %words = 7
+local %max_tl = 8
+local %pcnt = 9
+local %cap = 10
+
+# Allocate scratch and 1 MiB + 64 KiB output buffer
+RegionNew i64x1 13 64
+RegionNew u8x1 12 1114112
+
+# Open ../../posts.json
+%i = 0
+Block
+Loop
+$plt = CmpLt %i K_IN_PATH.len
+$pdn = MaskNot $plt
+BrIf $pdn 1
+$po = Add K_IN_PATH.off %i
+$pb = ConstDataLoad u8x1 0 $po
+RegionStore u8x1 12 %i $pb
+%i = Add %i 1
+Br 0
+End
+End
+$o_off = ConstI64 i64x1 const_i64=0
+$o_len = ConstI64 i64x1 const_i64=K_IN_PATH.len
+$o_fl = ConstI64 i64x1 const_i64=0
+$o_md = ConstI64 i64x1 const_i64=0
+$o_dfd = ConstI64 i64x1 const_i64=-100
+node $ca_open_in = CallArg i64x1 a=$o_off b=$o_len c=$o_fl d=$o_md
+%fd = SysOpenAt i64x1 a=$o_dfd b=12
+$bad_in = CmpLt %fd 0
+If $bad_in
+_ = Call rul::fail(K_ERR_IO.off, K_ERR_IO.len)
+End
+
+# Stat input file size and read entire file into R_IN
+$s_zero = ConstI64 i64x1 const_i64=0
+$st_rc = SysStat i64x1 a=%fd b=none c=13 d=$s_zero
+$bad_st = CmpLt $st_rc 0
+If $bad_st
+_ = Call rul::fail(K_ERR_IO.off, K_ERR_IO.len)
+End
+%fsize = RegionLoad i64x1 13 SC_STAT_SIZE
+$alloc_in = Add %fsize 1
+RegionNew u8x1 0 $alloc_in
+%got = 0
+Block
+Loop
+$rlt = CmpLt %got %fsize
+$rdn = MaskNot $rlt
+BrIf $rdn 1
+$rem = Sub %fsize %got
+$rd = SysRead %fd 0 %got $rem
+$eintr = CmpEq $rd -4
+If $eintr
+Br 1
+End
+$bad_rd = CmpLt $rd 1
+If $bad_rd
+_ = Call rul::fail(K_ERR_IO.off, K_ERR_IO.len)
+End
+%got = Add %got $rd
+Br 0
+End
+End
+_ = SysClose %fd
+RegionStore i64x1 13 SC_IN_LEN %fsize
+
+# Parse posts.json (untimed) and free raw input bytes immediately
+%n = Call rul::parse_posts()
+RegionFree u8x1 0
+
+# Timed processing region
+%t0 = SysClockGettime 1
+$has_posts = CmpGt %n 0
+If $has_posts
+%words = Call rul::build_index(%n)
+%max_tl = RegionLoad i64x1 13 SC_MAX_TLEN
+$row_alloc = Add %max_tl 1
+RegionNew i64x1 10 $row_alloc
+$top5_alloc = Mul %n 5
+RegionNew i64x1 11 $top5_alloc
+
+$use_3p = CmpLt %max_tl 8
+If $use_3p
+%i = 0
+Block
+Loop
+$i3lt = CmpLt %i %n
+$i3dn = MaskNot $i3lt
+BrIf $i3dn 1
+$sp3 = Mul %i 2
+$ts3 = RegionLoad i64x1 8 $sp3
+$sp31 = Add $sp3 1
+$tl3 = RegionLoad i64x1 8 $sp31
+_ = Call rul::scan_post_3p(%i, %words, $ts3, $tl3)
+_ = Call rul::finish_top5(%i, %n)
+%i = Add %i 1
+Br 0
+End
+End
+Else
+# Compute minimal bitplane count dynamically for max_tag_len (4..8 planes)
+%pcnt = 1
+%cap = 2
+Block
+Loop
+$cap_gt = CmpGt %cap %max_tl
+BrIf $cap_gt 1
+%pcnt = Add %pcnt 1
+%cap = Mul %cap 2
+Br 0
+End
+End
+RegionStore i64x1 13 SC_PLANE_CNT %pcnt
+%i = 0
+Block
+Loop
+$i8lt = CmpLt %i %n
+$i8dn = MaskNot $i8lt
+BrIf $i8dn 1
+$sp8 = Mul %i 2
+$ts8 = RegionLoad i64x1 8 $sp8
+$sp81 = Add $sp8 1
+$tl8 = RegionLoad i64x1 8 $sp81
+_ = Call rul::scan_post_8p(%i, %words, $ts8, $tl8)
+_ = Call rul::finish_top5(%i, %n)
+%i = Add %i 1
+Br 0
+End
+End
+End
+End
+%t1 = SysClockGettime 1
+$elapsed = Sub %t1 %t0
+
+_ = Call rul::print_timing($elapsed)
+_ = Call rul::write_output(%n)
+_ = SysExit 0
+End 0
+output $entry
