@@ -129,13 +129,13 @@ jobs:
               run: python -m pip install faker --break-system-packages && python -m pip install nanoid --break-system-packages
 
             - name: Generate 15k posts
-              run: python gen_fake_posts.py 15000
+              run: python scripts/gen_fake_posts.py 15000
 
             - name: Run Benchmark (15k posts)
               run: ./run.sh all "$GITHUB_WORKSPACE/raw_results.md" append
 
             - name: Generate 30k posts
-              run: python gen_fake_posts.py 30000
+              run: python scripts/gen_fake_posts.py 30000
 
             - name: Run Benchmark (30k posts)
               run: ./run.sh all "$GITHUB_WORKSPACE/raw_results.md" append
@@ -150,7 +150,7 @@ jobs:
             - name: Modify Readme
               run: |
                   test -s "$GITHUB_WORKSPACE/raw_results.md"
-                  python3 extract_results.py "$GITHUB_WORKSPACE/raw_results.md"
+                  python3 scripts/extract_results.py "$GITHUB_WORKSPACE/raw_results.md"
             - name: Clean up
               run: rm -rf odin_exe && rm hyperfine.deb && rm odin.zip && rm -rf vlang && rm -f r-ci-bootstrap.sh
             - name: Create Pull Request

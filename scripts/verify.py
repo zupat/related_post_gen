@@ -47,7 +47,7 @@ def generate_correct_related_posts():
 
 if __name__ == "__main__":
     if len(sys.argv) != 2:
-        print("Usage: python verify.py <path_to_posts.json>")
+        print("Usage: python scripts/verify.py <path_to_posts.json>")
         sys.exit(1)
 
     filepath = sys.argv[1]

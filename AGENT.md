@@ -7,23 +7,23 @@ tags. Each language has an implementation; the timings are published in
 product — everything else exists to produce them.
 
 If you only read three files, read `run.sh` (how a language is executed),
-`docker_start.sh` (how a test container runs the three datasets) and
-`update_results.sh` (how results become a PR).
+`scripts/docker_start.sh` (how a test container runs the three datasets) and
+`scripts/update_results.sh` (how results become a PR).
 
 ---
 
 ## 1. Data flow
 
 ```
-gen_fake_posts.py N        →  posts.json (5k / 20k / 60k posts, 28 fixed tags, 4-5 per post)
-implementations/<language>/ → related_posts_<lang>.json   (top 5 per post)
-verify.py                  →  compares against correct_related.json
-                              (sum of shared-tag counts over the 5 related posts)
-raw_results_<test>.md      →  one file per test, three sections (5k, 20k, 60k),
-                              each holding the "Processing time (w/o IO)" lines
-results/                   →  all raw_results_*.md (committed; the raw data linked from the readme)
-extract_results.py       →  rewrites the three tables in readme.md
-update_results.sh          →  orchestrates all of the above in docker images and opens the PR
+scripts/gen_fake_posts.py N        →  posts.json (5k / 20k / 60k posts, 28 fixed tags, 4-5 per post)
+implementations/<language>/        →  related_posts_<lang>.json   (top 5 per post)
+scripts/verify.py                  →  compares against correct_related.json
+                                      (sum of shared-tag counts over the 5 related posts)
+raw_results_<test>.md              →  one file per test, three sections (5k, 20k, 60k),
+                                      each holding the "Processing time (w/o IO)" lines
+results/                           →  all raw_results_*.md (committed; the raw data linked from the readme)
+scripts/extract_results.py         →  rewrites the three tables in readme.md
+scripts/update_results.sh          →  orchestrates all of the above in docker images and opens the PR
 ```
 
 Published numbers are machine-specific: `readme.md` carries a
@@ -38,18 +38,18 @@ Published numbers are machine-specific: `readme.md` carries a
 | `posts.json`, `correct_related.json` | 5k-post input and the expected shared-tag sums |
 | `implementations/<lang>/` … | one directory per implementation (go, rust, cpp, java, fsharp, …) |
 | `run.sh` | test driver: builds and runs one implementation, writes the results section |
-| `verify.py` | correctness check (shared-tag sum over the top 5) |
-| `gen_fake_posts.py` | dataset generator: `python gen_fake_posts.py 20000` writes `posts.json` |
+| `scripts/verify.py` | correctness check (shared-tag sum over the top 5) |
+| `scripts/gen_fake_posts.py` | dataset generator: `python scripts/gen_fake_posts.py 20000` writes `posts.json` |
 | `dockerfiles/<image>.Dockerfile` | one image per runtime family — **self-contained**, each starts with `FROM` |
-| `docker_run.sh` | test-name → image map (`NameToImage`) and a manual runner |
-| `gen_dockerfile.sh` | builds an image (`-b <name>`) from its fragment |
-| `docker_start.sh` | container entrypoint: clone repo → run 5k/20k/60k → copy results to `/results` |
-| `update_results.sh` | the orchestrator: images → tests → extraction → commit → PR |
-| `extract_results.py` | parser that rewrites the readme tables from `results/` |
+| `scripts/docker_run.sh` | test-name → image map (`NameToImage`) and a manual runner |
+| `scripts/gen_dockerfile.sh` | builds an image (`-b <name>`) from its fragment |
+| `scripts/docker_start.sh` | container entrypoint: clone repo → run 5k/20k/60k → copy results to `/results` |
+| `scripts/update_results.sh` | the orchestrator: images → tests → extraction → commit → PR |
+| `scripts/extract_results.py` | parser that rewrites the readme tables from `results/` |
 | `results/raw_results_<test>.md` | committed raw results (input to the extractor) |
 | `readme.md` | results tables + rules + HO disclaimer |
-| `ovhcloud_bench.sh` | one-command provider: create a Metal Instance, set it up, run in tmux |
-| `ghcr_images.sh` | publish/pull the built images (GitHub container registry) |
+| `scripts/ovhcloud_bench.sh` | one-command provider: create a Metal Instance, set it up, run in tmux |
+| `scripts/ghcr_images.sh` | publish/pull the built images (GitHub container registry) |
 | `.agents/skills/update-toolchains/` | user-invoked skill: refresh stale toolchain pins, verify each image with local Docker or Vercel Sandboxes, open one PR |
 | `setup.md` | human setup guide (manual + wrappers) |
 | `.github/workflows/build-images.yml` | `workflow_dispatch` matrix that builds every image in parallel (optionally pushes to GHCR) |
@@ -69,7 +69,7 @@ Output shape (`related_posts_<lang>.json`): array of
 `{"_id", "tags", "related": [5 posts]}`, one entry per input post, same order.
 
 Correctness is judged **only** by the sum of shared-tag counts across the 5 related
-posts (`verify.py`), so tie-breaking and ordering inside `related` are free.
+posts (`scripts/verify.py`), so tie-breaking and ordering inside `related` are free.
 
 ---
 
@@ -84,26 +84,26 @@ posts (`verify.py`), so tie-breaking and ordering inside `related` are free.
 - Dispatches to `run_<test>()`, which `cd`s into `implementations/<lang>/`, builds (first
   round only) and calls `run_command "<Title>" <runs> <binary>`. Implementations read
   `../../posts.json` and write `../../related_posts_<lang>.json` (relative to their own
-  directory), and `check_output` returns to the repo root before running `verify.py`.
+  directory), and `check_output` returns to the repo root before running `scripts/verify.py`.
 - `run_command` runs the binary `runs` times through GNU `time`, prefixes each line with
   a tab and `tee -a`s it into `$outfile`. The **GNU `time` binary and `which` must exist**
   in the image (`run.sh` refuses to start otherwise).
 - A run that takes longer than `LONG_RUN_THRESHOLD_SECONDS` (default **30**) is not
   repeated: the sample already recorded is kept and the remaining repeats are skipped.
   This keeps the minute-long 60k runs (PHP, Python, Ruby, Lua, …) from dominating a full
-  pass. Set the variable to `0` to always repeat; `extract_results.py` only needs one
+  pass. Set the variable to `0` to always repeat; `scripts/extract_results.py` only needs one
   sample per dataset section, so the shorter sample count does not break extraction.
-- **Exactly one `Processing time (w/o IO)` line per run** — `extract_results.py`
+- **Exactly one `Processing time (w/o IO)` line per run** — `scripts/extract_results.py`
   averages every matching line it sees in a section, so extra lines corrupt the average.
-- `check_output` (`python3 verify.py <json>`) runs only in the first round and fails the
+- `check_output` (`python3 scripts/verify.py <json>`) runs only in the first round and fails the
   test on a mismatch.
 - `$outfile` is resolved to an **absolute path** at startup: runners may `cd` arbitrarily
   deep (`fsharp` goes two levels down). Do not reintroduce a relative `"../$outfile"`.
-- `check_output` returns to the repo root (`$ROOT_DIR`) before running `verify.py`,
+- `check_output` returns to the repo root (`$ROOT_DIR`) before running `scripts/verify.py`,
   so runners can `cd` to any depth inside `implementations/`.
 
 Adding a language: create `implementations/<dir>/`, add `run_<name>()` + dispatch + (if it belongs in
-`all`) the `all` list, add `["<test>"]="<image>"` to `docker_run.sh`, add
+`all`) the `all` list, add `["<test>"]="<image>"` to `scripts/docker_run.sh`, add
 `dockerfiles/<image>.Dockerfile`, and make sure `./run.sh <test> out.md` produces
 `related_posts_<lang>.json` + a valid results section.
 
@@ -112,7 +112,7 @@ Adding a language: create `implementations/<dir>/`, add `run_<name>()` + dispatc
 ## 5. Images (`dockerfiles/`)
 
 Every fragment is **self-contained** (`FROM …` is the first instruction) and is used as
-the whole Dockerfile by `gen_dockerfile.sh`; the old behaviour (merge into a shared
+the whole Dockerfile by `scripts/gen_dockerfile.sh`; the old behaviour (merge into a shared
 `base.Dockerfile`) is only a fallback. All Arch packages are gone.
 
 - `base` is the Dart SDK image + clang/g++ and serves `c`, `cpp`, `cpp_con`, `dart`, `dart_aot`.
@@ -125,7 +125,7 @@ the whole Dockerfile by `gen_dockerfile.sh`; the old behaviour (merge into a sha
 - Each image must carry the **harness**: `git`, `python3` + `faker`/`nanoid`, GNU `time`,
   `which`, `curl`/`wget`, and (where a runner calls it) `sudo`. It must also end with the
   same tail: `WORKDIR /app`, `VOLUME /results`, the `GIT_*`/`RUN2`/`RUN3`/`TEST_NAME` env,
-  `COPY docker_start.sh /docker_start.sh`, `CMD ["/docker_start.sh"]`.
+  `COPY scripts/docker_start.sh /docker_start.sh`, `CMD ["/docker_start.sh"]`.
 - Builds happen **at run time** (`run.sh` compiles inside the container), so compilers,
   libc headers and linkers must stay in the image — multi-stage "slim runtime" is not
   applicable without changing the harness.
@@ -133,7 +133,7 @@ the whole Dockerfile by `gen_dockerfile.sh`; the old behaviour (merge into a sha
   the `std.Io` reader/writer API, nim 2.2.x for `nimble`, real clang-15/llvm-15 for neat,
   GHC 9.14 + llvm-15 (clang assembles llc output) for the `-fllvm` GHC2024 build).
 
-`docker_run.sh` holds the authoritative `test → image` map (`NameToImage`); `update_results.sh`
+`scripts/docker_run.sh` holds the authoritative `test → image` map (`NameToImage`); `scripts/update_results.sh`
 parses it, so keep the `["name"]="image"` formatting.
 
 ### Verifying an image change — local Docker first, opt-in Vercel Sandbox fallback
@@ -184,15 +184,15 @@ fails with `Named sandbox … not found`.
 
 ---
 
-## 6. Test containers (`docker_start.sh`)
+## 6. Test containers (`scripts/docker_start.sh`)
 
 Runs inside the image: clones `$GIT_REPO` (default `https://github.com/zupat/related_post_gen.git`)
 at `$BRANCH`, then
 
 ```
-./run.sh $TEST_NAME raw_results_$TEST_NAME.md          # 5k
-python gen_fake_posts.py $RUN2 && ./run.sh … append    # 20k
-python gen_fake_posts.py $RUN3 && ./run.sh … append    # 60k
+./run.sh $TEST_NAME raw_results_$TEST_NAME.md                  # 5k
+python3 scripts/gen_fake_posts.py $RUN2 && ./run.sh … append   # 20k
+python3 scripts/gen_fake_posts.py $RUN3 && ./run.sh … append   # 60k
 cp raw_results_$TEST_NAME.md /results/
 ```
 
@@ -204,9 +204,9 @@ Consequences that matter:
 
 ---
 
-## 7. `extract_results.py`
+## 7. `scripts/extract_results.py`
 
-Input: a results file or a directory of `*.md` (dir mode is what `update_results.sh` uses).
+Input: a results file or a directory of `*.md` (dir mode is what `scripts/update_results.sh` uses).
 
 - A line matching `^[a-zA-Z]` starts a new score; its name is the line with `:`/newlines
   stripped (`Go HO:` → `Go HO`). Every `Processing time (w/o IO)` match inside a section is
@@ -226,16 +226,16 @@ Input: a results file or a directory of `*.md` (dir mode is what `update_results
 
 ---
 
-## 8. `update_results.sh` — the orchestrator
+## 8. `scripts/update_results.sh` — the orchestrator
 
 Preflight: docker usable (`sudo` fallback), gh installed/authenticated (skipped with
 `--no-pr`), python3 on the host or in `base_databench`, and `HEAD == origin/<branch>`
 (the containers clone the remote). Then:
 
-1. **Images**: builds each needed image (`gen_dockerfile.sh -b`), or pulls it from GHCR
+1. **Images**: builds each needed image (`scripts/gen_dockerfile.sh -b`), or pulls it from GHCR
    with `--pull-images`. A failed build is **non-fatal**: its tests are skipped and listed
    (`--fail-fast` aborts instead).
-2. **Tests**: serial loop in `docker_run.sh` map order, one container at a time, results
+2. **Tests**: serial loop in `scripts/docker_run.sh` map order, one container at a time, results
    into `results/`, failures recorded and the run continues.
    Resume: `--skip-existing` skips tests whose result was produced **in this campaign**
    (`results/.campaign-ignore` lists the results that pre-existed, i.e. shipped in the
@@ -253,7 +253,7 @@ comma-separated values in a single word (`--exclude nim,zig`), never quoted list
 
 ---
 
-## 9. Provider (`ovhcloud_bench.sh`)
+## 9. Provider (`scripts/ovhcloud_bench.sh`)
 
 One command to create a VM, set it up and start the benchmark in a tmux session named
 `bench`, logging to `/opt/related-post-gen-bench/bench.log` and writing
@@ -265,7 +265,7 @@ One command to create a VM, set it up and start the benchmark in a tmux session 
 - The pane runs `bash -lc '<run-bench.sh>; exec bash'`, so **attach after a run gives you a
   shell**, and "already running" is detected by *session exists and no `bench.done`*.
 - Setup rewrites the readme's `##### VM Specs` line to `--device` (disable with
-  `--no-label-sync`); a manual `./update_results.sh` run does **not** touch it.
+  `--no-label-sync`); a manual `./scripts/update_results.sh` run does **not** touch it.
 - Pass bench options through `--update-args`; it is **word-split**, so comma-separate:
   `--update-args "--pull-images --tests go,go_ho"`.
 - `destroy` only clears the local state once the instance has actually disappeared; an
@@ -291,21 +291,21 @@ OVHcloud specifics:
 
 ---
 
-## 10. Registry (`ghcr_images.sh`)
+## 10. Registry (`scripts/ghcr_images.sh`)
 
 `push` / `pull` / `list` for the images, tagged
 `ghcr.io/<owner>/<repo>/<image>:<sha256, 12 chars>`, where the hash covers the
-generated Dockerfile **and `docker_start.sh`** (every image copies it in, so the
+generated Dockerfile **and `scripts/docker_start.sh`** (every image copies it in, so the
 harness is image content). So **editing any Dockerfile or the harness invalidates
 the published tag** — a pull misses and the image is rebuilt. The same hash is
-computed by `ghcr_images.sh` and `.github/workflows/build-images.yml`; keep them
+computed by `scripts/ghcr_images.sh` and `.github/workflows/build-images.yml`; keep them
 identical or pulls silently miss. Every image also carries a `:latest` alias, advanced only by builds on
 `main`; it is for humans (`docker pull .../rust:latest`), never for the harness, so the
 benchmark keeps pulling the content tag and cannot run an image that does not match its
-Dockerfile. `ghcr_images.sh latest` repoints the alias from the registry without rebuilding
+Dockerfile. `scripts/ghcr_images.sh latest` repoints the alias from the registry without rebuilding
 (plain manifest copy), which is also how to add it to already published images. Building all of them in CI: run the **Build images** workflow (`gh workflow run build-images.yml`);
 it defaults to build-only, and `-f push=true` publishes. Tags are computed the same way, so
-`ghcr_images.sh pull` finds them.
+`scripts/ghcr_images.sh pull` finds them.
 
 Pushing needs a token with `write:packages`
 (`gh auth refresh -h github.com -s write:packages,read:packages`); pulling public packages
@@ -321,22 +321,22 @@ needs nothing. Keep packages public — private GHCR storage is metered.
   using it** (`scripts/run-tests.sh` / `scripts/vercel-run.sh`, §5). If neither
   is available, stop and ask. Local builds are for build/correctness checks,
   not for publishing timings.
-- An image's tag covers `docker_start.sh` as well as its Dockerfile, so a harness
+- An image's tag covers `scripts/docker_start.sh` as well as its Dockerfile, so a harness
   edit republishes every image (see §10).
 - Every language must produce **three** dataset sections or extraction bails.
 - `$outfile` is absolute in `run.sh`; runners may `cd` deep.
 - Benchmarks measure the **pushed** commit (containers clone `origin`); push before running.
 - `results/raw_results_*.md` are **committed** — "file exists" cannot mean "already ran this
   campaign"; hence `results/.campaign-ignore`.
-- The readme tables are generated. Never edit them by hand; run `extract_results.py`.
+- The readme tables are generated. Never edit them by hand; run `scripts/extract_results.py`.
   Never delete the HO blockquote (the extractor preserves it, but keep that code).
 - `##### VM Specs ( … )` must describe the machine; the providers set it, manual runs don't.
 - Timing hygiene: one test at a time, idle machine, no builds during a run. Numbers are
   **not** comparable across providers/machines — that is what the VM label is for.
 - A newer toolchain can break sources for reasons unrelated to the code (Zig `std.fs.cwd`,
   nimble path handling, clang renames). Pin versions in the fragment.
-- `docker_run.sh all` iterates a bash associative array (unordered) and runs each test with
-  `sudo docker run`; `update_results.sh` has its own ordered loop. Only the latter is used
+- `scripts/docker_run.sh all` iterates a bash associative array (unordered) and runs each test with
+  `sudo docker run`; `scripts/update_results.sh` has its own ordered loop. Only the latter is used
   for result updates.
 
 ---
@@ -345,10 +345,10 @@ needs nothing. Keep packages public — private GHCR storage is metered.
 
 ```bash
 # one language, locally, with verification
-./run.sh go out.md && python3 verify.py related_posts_go.json
+./run.sh go out.md && python3 scripts/verify.py related_posts_go.json
 
 # generate an image's Dockerfile (no build)
-./gen_dockerfile.sh go
+./scripts/gen_dockerfile.sh go
 
 # build + test one image: local Docker if installed; otherwise ask before
 # using an installed Vercel Sandbox (see §5)
@@ -364,17 +364,17 @@ needs nothing. Keep packages public — private GHCR storage is metered.
 gh workflow run build-images.yml -f push=true
 
 # a subset on a Metal Instance, into a new results branch + PR
-./ovhcloud_bench.sh --project <id> --update-args "--tests go,go_ho,rust --skip-existing"
+./scripts/ovhcloud_bench.sh --project <id> --update-args "--tests go,go_ho,rust --skip-existing"
 
 # resume a failed campaign (same branch = same PR)
-./ovhcloud_bench.sh --update-args "--skip-existing --branch results-<timestamp>"
+./scripts/ovhcloud_bench.sh --update-args "--skip-existing --branch results-<timestamp>"
 
 # regenerate the readme only
-python3 extract_results.py results
+python3 scripts/extract_results.py results
 
 # publish / restore images
-./ghcr_images.sh push go,rust,zig      # or no names for all
-./ghcr_images.sh list
+./scripts/ghcr_images.sh push go,rust,zig      # or no names for all
+./scripts/ghcr_images.sh list
 ```
 
 ---

@@ -31,7 +31,7 @@ You are updating **one Docker image** in the related_post_gen benchmark repo.
 
 ## Verification: `<Vercel | LOCAL docker | LOCAL podman>`
 
-Read `<REPO_ROOT>/AGENT.md`, the Dockerfile, `run.sh`, and `docker_run.sh`
+Read `<REPO_ROOT>/AGENT.md`, the Dockerfile, `run.sh`, and `scripts/docker_run.sh`
 first.
 
 ### Vercel mode

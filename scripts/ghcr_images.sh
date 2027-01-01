@@ -3,11 +3,11 @@
 # ghcr_images.sh - publish / restore the benchmark docker images in the GitHub
 # container registry, so a fresh machine (or the next run) does not rebuild them.
 #
-#   ./ghcr_images.sh push [name...]    build if needed, then upload
-#   ./ghcr_images.sh pull [name...]    download and tag as <name>_databench
-#   ./ghcr_images.sh list [name...]    what exists locally vs in the registry
-#   ./ghcr_images.sh public [name...]  make published packages public (one way!)
-#   ./ghcr_images.sh latest [name...]  point :latest at the published content tag
+#   ./scripts/ghcr_images.sh push [name...]    build if needed, then upload
+#   ./scripts/ghcr_images.sh pull [name...]    download and tag as <name>_databench
+#   ./scripts/ghcr_images.sh list [name...]    what exists locally vs in the registry
+#   ./scripts/ghcr_images.sh public [name...]  make published packages public (one way!)
+#   ./scripts/ghcr_images.sh latest [name...]  point :latest at the published content tag
 #
 # A name is a dockerfile in ./dockerfiles: base, go, rust, csharp, swift,
 # python... With no names, every one of them is used (around 100GB, so you
@@ -34,15 +34,15 @@
 # Packages -> <package> -> Package settings -> Change visibility -> Public.
 #
 # Examples:
-#   ./ghcr_images.sh push base go rust        # the three that take longest
-#   ./ghcr_images.sh list | grep -v yes       # what is not published yet
-#   ./ghcr_images.sh pull go rust             # on the benchmark machine
+#   ./scripts/ghcr_images.sh push base go rust        # the three that take longest
+#   ./scripts/ghcr_images.sh list | grep -v yes       # what is not published yet
+#   ./scripts/ghcr_images.sh pull go rust             # on the benchmark machine
 #
-# update_results.sh can do the pull side automatically: --pull-images.
+# scripts/update_results.sh can do the pull side automatically: --pull-images.
 
 set -euo pipefail
 
-REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DOCKERFILES_DIR="$REPO_DIR/dockerfiles"
 IMAGE_SUFFIX="_databench"
 
@@ -91,16 +91,16 @@ all_images() {
 }
 
 generated_dockerfile() { # -> path of the generated Dockerfile for $1
-    (cd "$REPO_DIR" && ./gen_dockerfile.sh "$1" >/dev/null)
+    (cd "$REPO_DIR" && ./scripts/gen_dockerfile.sh "$1" >/dev/null)
     echo "$REPO_DIR/${1}_temp.Dockerfile"
 }
 
 image_hash() { # -> content hash of everything baked into the image
-    # docker_start.sh is COPY'd in by every generated Dockerfile, so it is part
+    # scripts/docker_start.sh is COPY'd in by every generated Dockerfile, so it is part
     # of the image content: hashing it as well means a harness change produces a
     # new tag and invalidates published images. cat + sha256 keeps the value
     # independent of file paths, so the CLI and the build workflow agree.
-    cat "$(generated_dockerfile "$1")" "$REPO_DIR/docker_start.sh" | sha256sum | cut -c1-12
+    cat "$(generated_dockerfile "$1")" "$REPO_DIR/scripts/docker_start.sh" | sha256sum | cut -c1-12
 }
 
 remote_ref() { # -> registry reference with the content tag
@@ -146,7 +146,7 @@ cmd_push() {
         if ! have_local "$name"; then
             if [ "$BUILD" = 1 ]; then
                 info "  $name: not built locally, building ${local}"
-                (cd "$REPO_DIR" && ./gen_dockerfile.sh -b "$name") ||
+                (cd "$REPO_DIR" && ./scripts/gen_dockerfile.sh -b "$name") ||
                     die "failed to build $local"
             else
                 warn "  $name: $local does not exist locally (use --build or build it first)"

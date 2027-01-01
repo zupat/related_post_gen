@@ -94,7 +94,7 @@ function check_output {
     param($file)
     Set-Location $RepoRoot
     Write-Output "Checking output"
-    python3 verify.py $file
+    python3 scripts/verify.py $file
 }
 
 switch($first_arg) {

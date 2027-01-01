@@ -24,7 +24,7 @@
 #   --branch <name>       default main
 #   --device <label>      machine label for the PR + readme (derived by default)
 #   --ssh-key <path>      private key, default ~/.ssh/id_rsa; its .pub is uploaded
-#   --update-args "<a b>" extra arguments for update_results.sh, eg.
+#   --update-args "<a b>" extra arguments for scripts/update_results.sh, eg.
 #                         "--tests go" or "--tests go,go_ho" or "--skip-existing"
 #   --no-label-sync       do not touch the readme's "VM Specs" line
 #   --timeout <minutes>   delivery + install + ssh wait timeout (default 60)
@@ -37,10 +37,10 @@
 # routes - `ovhcloud login`), jq and ssh locally, and an SSH key.
 #
 # Examples:
-#   ./ovhcloud_bench.sh                                   # all tests
-#   ./ovhcloud_bench.sh --update-args "--tests go"        # quick subset
-#   ./ovhcloud_bench.sh status                            # how is it going?
-#   ./ovhcloud_bench.sh --wait --destroy-when-done        # wait for the PR, clean up
+#   ./scripts/ovhcloud_bench.sh                                   # all tests
+#   ./scripts/ovhcloud_bench.sh --update-args "--tests go"        # quick subset
+#   ./scripts/ovhcloud_bench.sh status                            # how is it going?
+#   ./scripts/ovhcloud_bench.sh --wait --destroy-when-done        # wait for the PR, clean up
 #
 # Metal Instances are billed hourly (bm-s1 is ~EUR 0.50/h) while the instance
 # exists, so run "destroy" (or use --destroy-when-done) once the PR is open.
@@ -571,7 +571,7 @@ run_setup() {
     branch_q="$(printf '%q' "$BRANCH")"
     repo_q="$(printf '%q' "$REPO_URL")"
 
-    update_cmd="./update_results.sh --device $(printf '%q' "$DEVICE_LABEL")"
+    update_cmd="./scripts/update_results.sh --device $(printf '%q' "$DEVICE_LABEL")"
     if [ -n "$UPDATE_ARGS" ]; then
         local extra a
         # shellcheck disable=SC2206
@@ -838,12 +838,12 @@ need ovhcloud
 need jq
 need ssh
 
-SCRIPT_NAME="$(basename "$0")"
+SCRIPT_NAME="scripts/$(basename "$0")"
 
 # the repo defaults to the origin of this checkout so the instance benchmarks
 # the same project you are in
 if [ -z "$REPO_URL" ]; then
-    REPO_URL="$(git -C "$(dirname "$0")" config --get remote.origin.url 2>/dev/null || true)"
+    REPO_URL="$(git -C "$(dirname "$0")/.." config --get remote.origin.url 2>/dev/null || true)"
     [ -n "$REPO_URL" ] || die "no --repo given and no origin remote in this checkout"
     # the instance has no ssh agent, so benchmark over https
     case "$REPO_URL" in

@@ -3,19 +3,19 @@ name: Build images
 # Builds the benchmark docker images (one matrix job per dockerfiles/*.Dockerfile).
 #
 # When it runs:
-#   * on a push to main that touches dockerfiles/, docker_start.sh, gen_dockerfile.sh
+#   * on a push to main that touches dockerfiles/, scripts/docker_start.sh, scripts/gen_dockerfile.sh
 #     or this workflow
 #   * manually (Actions -> Build images), with an optional image list and a
 #     push toggle for a verify-only run
 #
 # It never rebuilds something that is already published: each job computes the
-# content tag (sha256 of the generated Dockerfile followed by docker_start.sh,
-# which every image copies in; first 12 chars, identical to ghcr_images.sh) and
+# content tag (sha256 of the generated Dockerfile followed by scripts/docker_start.sh,
+# which every image copies in; first 12 chars, identical to scripts/ghcr_images.sh) and
 # skips when that manifest already exists in GHCR. Changing a Dockerfile - or
-# docker_start.sh - changes the tag, so the image is rebuilt; untouched images
+# scripts/docker_start.sh - changes the tag, so the image is rebuilt; untouched images
 # are skipped. Use force=true to rebuild everything anyway.
 #
-# After a successful push, `ghcr_images.sh pull` / `update_results.sh
+# After a successful push, `scripts/ghcr_images.sh pull` / `scripts/update_results.sh
 # --pull-images` fetch these images instead of building them.
 
 on:
@@ -23,8 +23,8 @@ on:
         branches: [main]
         paths:
             - "dockerfiles/**"
-            - "docker_start.sh"
-            - "gen_dockerfile.sh"
+            - "scripts/docker_start.sh"
+            - "scripts/gen_dockerfile.sh"
             - ".github/workflows/build-images.yml"
     workflow_dispatch:
         inputs:
@@ -90,11 +90,11 @@ jobs:
               id: meta
               shell: bash
               run: |
-                  ./gen_dockerfile.sh "${{ matrix.image }}"
+                  ./scripts/gen_dockerfile.sh "${{ matrix.image }}"
                   file="${{ matrix.image }}_temp.Dockerfile"
-                  # Same content hash as ghcr_images.sh: the generated Dockerfile
-                  # plus docker_start.sh, which every image copies in.
-                  tag="$(cat "$file" docker_start.sh | sha256sum | cut -c1-12)"
+                  # Same content hash as scripts/ghcr_images.sh: the generated Dockerfile
+                  # plus scripts/docker_start.sh, which every image copies in.
+                  tag="$(cat "$file" scripts/docker_start.sh | sha256sum | cut -c1-12)"
                   echo "file=$file" >> "$GITHUB_OUTPUT"
                   echo "tag=$tag" >> "$GITHUB_OUTPUT"
                   echo "ref=ghcr.io/${{ github.repository }}/${{ matrix.image }}:$tag" >> "$GITHUB_OUTPUT"
