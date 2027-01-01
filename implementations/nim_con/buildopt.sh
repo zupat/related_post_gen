@@ -42,7 +42,7 @@ echo
 echo "Generating profile"
 cd ../..
 cp posts.json posts_orig.json
-python gen_fake_posts.py 60000
+python scripts/gen_fake_posts.py 60000
 cd implementations/nim_con
 ./build/related_con >/dev/null
 cd ../..

@@ -3,11 +3,11 @@
 # update_results.sh - re-run the benchmark, refresh the results in readme.md
 # and open a pull request with the changes.
 #
-# Per selected test (see ./docker_run.sh for the test list and image mapping):
-#   1. builds the test's docker image with ./gen_dockerfile.sh -b <image>
+# Per selected test (see ./scripts/docker_run.sh for the test list and image mapping):
+#   1. builds the test's docker image with ./scripts/gen_dockerfile.sh -b <image>
 #   2. runs the benchmark inside that image with ./results mounted at /results
 #      (the image clones the repo itself and runs the 5k/20k/60k datasets)
-#   3. regenerates the tables in readme.md from ./results with extract_results.py
+#   3. regenerates the tables in readme.md from ./results with scripts/extract_results.py
 #   4. commits readme.md + results/ on a new branch and opens a PR with gh
 #
 # Requires docker (with sudo if your user is not in the docker group), gh
@@ -15,11 +15,11 @@
 # otherwise from the base docker image.
 #
 # Typical run on a fresh VPS:
-#   curl -fsSL https://get.docker.com | sudo sh    # or: ./update_results.sh --install-deps
+#   curl -fsSL https://get.docker.com | sudo sh    # or: ./scripts/update_results.sh --install-deps
 #   sudo apt install gh                            # or: sudo pacman -S github-cli
 #   gh auth login
 #   git clone https://github.com/<you>/related_post_gen.git && cd related_post_gen
-#   ./update_results.sh
+#   ./scripts/update_results.sh
 #
 # Note: the containers clone the repository from its remote origin, so the
 # commit that gets benchmarked is the one pushed to origin/<current branch>.
@@ -30,7 +30,7 @@
 
 set -euo pipefail
 
-REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 RESULTS_DIR="$REPO_DIR/results"
 GITHUB_HOST="github.com"
 
@@ -73,7 +73,7 @@ Options:
       --exclude "a b"  tests to leave out of this run (eg. --exclude nim)
       --skip-existing  resume: skip tests already re-run in this campaign
                        (results that ship with the repository are not skipped)
-      --pull-images    pull published images (ghcr_images.sh) instead of building them
+      --pull-images    pull published images (scripts/ghcr_images.sh) instead of building them
       --new-campaign   forget previous progress and re-run everything
       --fail-fast      stop at the first failing test
       --no-pr          update readme.md but do not commit, push or open a PR
@@ -92,7 +92,7 @@ Examples:
 EOF
 }
 
-SCRIPT_NAME="$(basename "$0")"
+SCRIPT_NAME="scripts/$(basename "$0")"
 
 die() {
     printf 'Error: %s\n' "$*" >&2
@@ -175,7 +175,7 @@ done
 [ -n "$OUT_BRANCH" ] || OUT_BRANCH="results-$(date -u +%Y%m%d-%H%M%S)"
 
 # ---------------------------------------------------------------------------
-# parse the test -> image mapping from docker_run.sh (single source of truth)
+# parse the test -> image mapping from scripts/docker_run.sh (single source of truth)
 # ---------------------------------------------------------------------------
 ALL_TESTS=()
 declare -A TEST_IMAGE=()
@@ -183,10 +183,10 @@ declare -A TEST_IMAGE=()
 while read -r test_name image; do
     ALL_TESTS+=("$test_name")
     TEST_IMAGE["$test_name"]="$image"
-done < <(sed -n '/declare -A NameToImage=(/,/^)/p' "$REPO_DIR/docker_run.sh" |
+done < <(sed -n '/declare -A NameToImage=(/,/^)/p' "$REPO_DIR/scripts/docker_run.sh" |
     sed -n 's/^[[:space:]]*\["\([^"]*\)"\]=["]\([^"]*\)["].*$/\1 \2/p')
 
-[ ${#ALL_TESTS[@]} -gt 0 ] || die "could not read the test list from docker_run.sh"
+[ ${#ALL_TESTS[@]} -gt 0 ] || die "could not read the test list from scripts/docker_run.sh"
 
 if [ ${#TESTS[@]} -eq 0 ]; then
     for test_name in "${ALL_TESTS[@]}"; do
@@ -235,7 +235,7 @@ done
 step "Checking the repository"
 
 [ -f "$REPO_DIR/readme.md" ] || die "readme.md not found - run this script from the repository root"
-[ -f "$REPO_DIR/extract_results.py" ] || die "extract_results.py not found - run this script from the repository root"
+[ -f "$REPO_DIR/scripts/extract_results.py" ] || die "scripts/extract_results.py not found - run this script from the repository root"
 
 git -C "$REPO_DIR" rev-parse --is-inside-work-tree >/dev/null 2>&1 ||
     die "$REPO_DIR is not a git repository"
@@ -371,7 +371,7 @@ else
 fi
 info "docker     : ${DOCKER[*]}"
 
-# python3 is only needed for extract_results.py; the base image ships it
+# python3 is only needed for scripts/extract_results.py; the base image ships it
 if command -v python3 >/dev/null 2>&1; then
     info "python3    : $(command -v python3)"
 else
@@ -390,7 +390,7 @@ step "Building ${#IMAGES[@]} docker image(s): ${IMAGES[*]}"
 
 mkdir -p "$RESULTS_DIR"
 
-# gen_dockerfile.sh writes <image>_temp.Dockerfile next to the repo; remember
+# scripts/gen_dockerfile.sh writes <image>_temp.Dockerfile next to the repo; remember
 # what was already there so only our own leftovers get cleaned up
 TEMP_BEFORE=()
 for f in "$REPO_DIR"/*_temp.Dockerfile; do
@@ -401,14 +401,14 @@ TEMP_CREATED=()
 # images restored from the registry do not need a local build
 PREBUILT=()
 if [ "$PULL_IMAGES" = 1 ]; then
-    if [ ! -x "$REPO_DIR/ghcr_images.sh" ]; then
-        warn "--pull-images: ghcr_images.sh not found or not executable - building everything"
+    if [ ! -x "$REPO_DIR/scripts/ghcr_images.sh" ]; then
+        warn "--pull-images: scripts/ghcr_images.sh not found or not executable - building everything"
     elif [ "$DRY_RUN" = 1 ]; then
-        info "[dry-run] would pull published images with ./ghcr_images.sh pull"
+        info "[dry-run] would pull published images with ./scripts/ghcr_images.sh pull"
     else
         info "pulling published images from ${REGISTRY:-ghcr.io}"
         for image in "${IMAGES[@]}"; do
-            if "$REPO_DIR/ghcr_images.sh" pull --quiet "$image" >/dev/null 2>&1; then
+            if "$REPO_DIR/scripts/ghcr_images.sh" pull --quiet "$image" >/dev/null 2>&1; then
                 PREBUILT+=("$image")
                 info "  $image: pulled"
             else
@@ -431,10 +431,10 @@ for image in "${IMAGES[@]}"; do
 
     info "[$(now)] building ${image}_databench"
     if [ "$DRY_RUN" = 1 ]; then
-        info "  [dry-run] ./gen_dockerfile.sh -b $image"
+        info "  [dry-run] ./scripts/gen_dockerfile.sh -b $image"
         continue
     fi
-    if (cd "$REPO_DIR" && ./gen_dockerfile.sh -b "$image"); then
+    if (cd "$REPO_DIR" && ./scripts/gen_dockerfile.sh -b "$image"); then
         TEMP_CREATED+=("${image}_temp.Dockerfile")
     else
         # one broken language should not waste the whole run (see --fail-fast)
@@ -554,7 +554,7 @@ done
 
 if [ "$DRY_RUN" = 1 ]; then
     step "Dry run"
-    info "would extract results with: $(command -v python3 >/dev/null 2>&1 && echo "python3 extract_results.py results" || echo "${DOCKER[*]} run --rm -v $REPO_DIR:/app -w /app --user $(id -u):$(id -g) base_databench python3 extract_results.py results")"
+    info "would extract results with: $(command -v python3 >/dev/null 2>&1 && echo "python3 scripts/extract_results.py results" || echo "${DOCKER[*]} run --rm -v $REPO_DIR:/app -w /app --user $(id -u):$(id -g) base_databench python3 scripts/extract_results.py results")"
     if [ "$NO_PR" = 1 ]; then
         info "would stop before committing (--no-pr)"
     else
@@ -586,11 +586,11 @@ fi
 step "Extracting results into readme.md"
 
 if command -v python3 >/dev/null 2>&1; then
-    (cd "$REPO_DIR" && python3 extract_results.py results)
+    (cd "$REPO_DIR" && python3 scripts/extract_results.py results)
 else
     "${DOCKER[@]}" run --rm --user "$(id -u):$(id -g)" \
         -v "$REPO_DIR:/app" -w /app base_databench \
-        python3 extract_results.py results
+        python3 scripts/extract_results.py results
 fi
 
 if [ "$NO_PR" = 1 ]; then
@@ -671,7 +671,7 @@ BODY="Automated benchmark results update.
 - commit: https://$GITHUB_HOST/$ORIGIN_SLUG/commit/$(git -C "$REPO_DIR" rev-parse "origin/$BRANCH")
 - tests re-run: ${#PASSED[@]} (${PASSED[*]})
 - datasets: 5k, $RUN2, $RUN3 posts
-- raw data: \`results/\`, tables regenerated by \`extract_results.py\`"
+- raw data: \`results/\`, tables regenerated by \`scripts/extract_results.py\`"
 
 if [ ${#FAILED[@]} -gt 0 ]; then
     BODY="$BODY

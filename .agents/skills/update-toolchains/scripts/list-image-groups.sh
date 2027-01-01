@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # List benchmark groups as: image<TAB>dockerfile<TAB>tests
-# Groups are built from docker_run.sh's NameToImage map, so every test that
+# Groups are built from scripts/docker_run.sh's NameToImage map, so every test that
 # shares one Docker image stays in one work unit.
 set -euo pipefail
 
 root="$(git rev-parse --show-toplevel)"
-map="$root/docker_run.sh"
-[[ -f "$map" ]] || { echo "docker_run.sh not found at $map" >&2; exit 1; }
+map="$root/scripts/docker_run.sh"
+[[ -f "$map" ]] || { echo "scripts/docker_run.sh not found at $map" >&2; exit 1; }
 
 tmp="$(mktemp)"
 trap 'rm -f "$tmp"' EXIT

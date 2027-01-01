@@ -28,10 +28,10 @@ See [setup.md](setup.md) for complete guide.
 pwsh ./run.ps1 go | rust | python | all
 
 # Docker (check the dockerfiles/base.Dockerfile for available variables)
-./gen_dockerfile.sh -b go | rust | python | all
+./scripts/gen_dockerfile.sh -b go | rust | python | all
 # THEN
 
-./docker_run.sh go | rust | python | all
+./scripts/docker_run.sh go | rust | python | all
 # OR use the image directly
 docker run -e TEST_NAME=go -it --rm go_databench
 ```

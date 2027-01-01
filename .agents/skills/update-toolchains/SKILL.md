@@ -41,7 +41,7 @@ own sandbox, and produces one integration branch + PR for manual review.
 ## Read first
 
 1. `AGENT.md` — repo rules, image layout, known toolchain traps.
-2. `docker_run.sh` — the authoritative `test → image` map.
+2. `scripts/docker_run.sh` — the authoritative `test → image` map.
 3. `run.sh` — the runner for each test, including build flags.
 4. `dockerfiles/<image>.Dockerfile` — current pins and comments.
 5. `references/version-sources.md` — where to find latest versions.

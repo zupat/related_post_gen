@@ -102,7 +102,7 @@ run_command() {
 
         # Stop repeating once a single run is already slow. The remaining
         # samples would dominate the total suite time without improving the
-        # result: extract_results.py averages whatever samples it finds, and
+        # result: scripts/extract_results.py averages whatever samples it finds, and
         # only needs one "Processing time" line per dataset section.
         if ((i < num_times)) && ((long_run_threshold_seconds > 0)) &&
             [ -n "$total_seconds" ] &&
@@ -1064,7 +1064,7 @@ check_output() {
     # only check output if we're not appending to a file. ie: 1st round
     if [ -z "$appendToFile" ]; then
         echo "Checking output" &&
-            python3 verify.py "$1"
+            python3 scripts/verify.py "$1"
     fi
 }
 

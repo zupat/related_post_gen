@@ -22,19 +22,19 @@ git clone https://github.com/zupat/related_post_gen.git && cd related_post_gen
 ### Build docker image for language
 
 ```bash
-./gen_dockerfile.sh -b <language>
+./scripts/gen_dockerfile.sh -b <language>
 ```
 
 This will build a docker image named `<language>_databench`
 
-NB: The compilers for some languages (c++,dart,python) are installed in the base image so you need to run `./gen_dockerfile.sh -b base` for these languages.
+NB: The compilers for some languages (c++,dart,python) are installed in the base image so you need to run `./scripts/gen_dockerfile.sh -b base` for these languages.
 
 ### Run docker image
 
 Use the helper script to run the docker image
 
 ```bash
-./docker_run.sh <language>
+./scripts/docker_run.sh <language>
 ```
 
 #### OR
@@ -62,9 +62,9 @@ check dockerfiles/base.Dockerfile for more env variables
 
 ### Update all results and open a PR (automated)
 
-`update_results.sh` runs the whole flow: it builds every docker image, runs the
+`scripts/update_results.sh` runs the whole flow: it builds every docker image, runs the
 benchmark for each test with `./results` mounted at `/results`, regenerates the
-tables in readme.md with `extract_results.py` and opens a PR with the updated
+tables in readme.md with `scripts/extract_results.py` and opens a PR with the updated
 `readme.md` + `results/`.
 
 On a fresh VPS:
@@ -74,18 +74,18 @@ curl -fsSL https://get.docker.com | sudo sh   # install docker (or use --install
 sudo apt install gh                          # or: sudo pacman -S github-cli
 gh auth login                                # the script refuses to start unauthenticated
 git clone https://github.com/<you>/related_post_gen.git && cd related_post_gen
-./update_results.sh
+./scripts/update_results.sh
 ```
 
 Useful options:
 
 ```bash
-./update_results.sh go go_ho        # only these tests
-./update_results.sh --skip-existing # resume an interrupted run
-./update_results.sh --no-pr         # update readme.md, do not open a PR
-./update_results.sh --device "AWS c7a.xlarge-4vCPU-8GB-RAM-Ubuntu 24.04"
-./update_results.sh --dry-run       # print what would be executed
-./update_results.sh --help
+./scripts/update_results.sh go go_ho        # only these tests
+./scripts/update_results.sh --skip-existing # resume an interrupted run
+./scripts/update_results.sh --no-pr         # update readme.md, do not open a PR
+./scripts/update_results.sh --device "AWS c7a.xlarge-4vCPU-8GB-RAM-Ubuntu 24.04"
+./scripts/update_results.sh --dry-run       # print what would be executed
+./scripts/update_results.sh --help
 ```
 
 Notes:
@@ -115,10 +115,10 @@ instead of rebuild:
 # the token from "gh auth login" has no package scopes - add them once:
 gh auth refresh -h github.com -s write:packages,read:packages
 
-./ghcr_images.sh push base go rust swift   # pick images, or no names for all
-./ghcr_images.sh list                      # local size vs published?
-./ghcr_images.sh pull go rust              # on another machine
-./ghcr_images.sh latest                     # point :latest at the published tags
+./scripts/ghcr_images.sh push base go rust swift   # pick images, or no names for all
+./scripts/ghcr_images.sh list                      # local size vs published?
+./scripts/ghcr_images.sh pull go rust              # on another machine
+./scripts/ghcr_images.sh latest                     # point :latest at the published tags
 ```
 
 `latest` is only a convenience alias (`docker pull ghcr.io/<owner>/related_post_gen/go:latest`);
@@ -137,25 +137,25 @@ Each image is tagged with a hash of its generated Dockerfile, so a changed
 Dockerfile means a different tag: the pull misses and that image is built locally
 instead of silently using a stale one.
 
-`update_results.sh` can do the pull side itself:
+`scripts/update_results.sh` can do the pull side itself:
 
 ```bash
-./update_results.sh --pull-images
+./scripts/update_results.sh --pull-images
 # or through the provisioner, which also serves the fresh machine:
-./ovhcloud_bench.sh --update-args "--pull-images --skip-existing"
+./scripts/ovhcloud_bench.sh --update-args "--pull-images --skip-existing"
 ```
 
 ### Run it on an OVHcloud Metal Instance
 
-[`ovhcloud_bench.sh`](ovhcloud_bench.sh) is the whole flow on an OVHcloud
+[`scripts/ovhcloud_bench.sh`](scripts/ovhcloud_bench.sh) is the whole flow on an OVHcloud
 **Metal Instance** (`bm-s1` and friends), driven by the `ovhcloud` CLI.
 
 ```bash
-./ovhcloud_bench.sh --project <id>                    # bm-s1, all tests
-./ovhcloud_bench.sh --project <id> --update-args "--tests go,go_ho"
-./ovhcloud_bench.sh --project <id> status             # how far along is it?
-./ovhcloud_bench.sh --project <id> --wait --destroy-when-done
-./ovhcloud_bench.sh destroy                           # delete it manually
+./scripts/ovhcloud_bench.sh --project <id>                    # bm-s1, all tests
+./scripts/ovhcloud_bench.sh --project <id> --update-args "--tests go,go_ho"
+./scripts/ovhcloud_bench.sh --project <id> status             # how far along is it?
+./scripts/ovhcloud_bench.sh --project <id> --wait --destroy-when-done
+./scripts/ovhcloud_bench.sh destroy                           # delete it manually
 ```
 
 Requirements and behaviour:
