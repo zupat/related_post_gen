@@ -67,7 +67,7 @@ curl -fsSL 'https://api.github.com/repos/<owner>/<repo>/tags?per_page=20' |
 - **V**: attribute syntax changed in 0.5.x (`[json: ...]` → `@[json: ...]`).
 - **Odin**: keep the `dev-YYYY-MM` channel; `run.sh` uses `-o:aggressive`.
 - **Zig**: 0.17 moved file/reader/writer/time/thread APIs to `std.Io`; port
-  both `zig/` and `zig_con/` if the image serves both.
+  both `implementations/zig/` and `implementations/zig_con/` if the image serves both.
 - **D**: keep the LDC tarball's `dub` first on `PATH`.
 
 ## General rules

@@ -15,7 +15,7 @@ $EXT = if ([System.Environment]::OSVersion.Platform -eq "Unix") {
 
 function run_go {
     Write-Output "Running Go"
-    Set-Location ./implementations/go
+    Set-Location (Join-Path $RepoRoot "implementations/go")
     $env:GOEXPERIMENT='arenas'
     go build
     if ($HYPER -eq 1) {
@@ -29,7 +29,7 @@ function run_go {
 
 function run_python {
     Write-Output "Running Python"
-    Set-Location ./implementations/python
+    Set-Location (Join-Path $RepoRoot "implementations/python")
     if (!(Test-Path "./venv")) {
         python3 -m venv venv
     }
@@ -47,7 +47,7 @@ function run_python {
 function run_js {
     param($title)
     Write-Output "Running $title"
-    Set-Location ./implementations/js
+    Set-Location (Join-Path $RepoRoot "implementations/js")
     if ($HYPER -eq 1) {
         if ($title -eq "deno") {
             hyperfine -r 5 --show-output "deno run --allow-read --allow-write deno.js"
@@ -64,7 +64,7 @@ function run_js {
 
 function run_fsharp {
     Write-Output "Running FSharp"
-    Set-Location ./implementations/fsharp
+    Set-Location (Join-Path $RepoRoot "implementations/fsharp")
     dotnet restore
     dotnet publish -c release
     if ($HYPER -eq 1) {
@@ -78,7 +78,7 @@ function run_fsharp {
 
 function run_csharp {
     Write-Output "Running CSharp"
-    Set-Location ./implementations/csharp
+    Set-Location (Join-Path $RepoRoot "implementations/csharp")
     dotnet restore
     dotnet publish -c release --self-contained -o "bin/release/net7.0/publish"
     if ($HYPER -eq 1) {

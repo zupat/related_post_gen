@@ -40,14 +40,14 @@ nim c -d:${build_kind} \
 
 echo
 echo "Generating profile"
-cd ..
+cd ../..
 cp posts.json posts_orig.json
 python gen_fake_posts.py 60000
-cd nim_con
+cd implementations/nim_con
 ./build/related_con >/dev/null
-cd ..
+cd ../..
 mv posts_orig.json posts.json
-cd nim_con
+cd implementations/nim_con
 if [[ "${compiler}" = *"clang"* ]]; then
     if [[ -n "$(which xcrun 2>/dev/null)" ]]; then
         xcrun llvm-profdata merge default*.profraw --output default.profdata

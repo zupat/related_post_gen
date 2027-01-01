@@ -737,7 +737,6 @@ run_fsharp() {
                 dotnet publish -c release
         fi &&
         run_command "F# (JIT)" $runs ./bin/release/net10.0/fsharp_jit &&
-        cd .. &&
         check_output "related_posts_fsharp_jit.json"
 }
 
@@ -749,7 +748,6 @@ run_fsharp_aot() {
                 dotnet publish -c release --self-contained -p PublishAot=true -o "bin/release/net10.0/aot"
         fi &&
         run_command "F# (AOT)" $runs ./bin/release/net10.0/aot/fsharp_aot &&
-        cd .. &&
         check_output "related_posts_fsharp_aot.json"
 }
 
