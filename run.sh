@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
 # Read the first arg passed to the script
 first_arg=$1
 outfile=$2
@@ -123,7 +125,7 @@ run_command() {
 
 run_ada() {
     echo "Running Ada" &&
-        cd ./ada &&
+        cd "$ROOT_DIR/implementations/ada" &&
         alr build --release &&
         run_command "Ada" $runs ./bin/main &&
         check_output "related_posts_ada.json"
@@ -131,7 +133,7 @@ run_ada() {
 
 run_ultra() {
     echo "Running Ultra" &&
-        cd ./ultra &&
+        cd "$ROOT_DIR/implementations/ultra" &&
         if [ -z "$appendToFile" ]; then # only build on 5k run
             ultrac build --native main.ultra -o related
         fi &&
@@ -141,7 +143,7 @@ run_ultra() {
 
 run_osprey() {
     echo "Running Osprey" &&
-        cd ./osprey &&
+        cd "$ROOT_DIR/implementations/osprey" &&
         if [ -z "$appendToFile" ]; then # only build on 5k run
             osprey related.osp --compile -o related
         fi &&
@@ -151,7 +153,7 @@ run_osprey() {
 
 run_foundation() {
     echo "Running Foundation" &&
-        cd ./foundation &&
+        cd "$ROOT_DIR/implementations/foundation" &&
         if [ -z "$appendToFile" ]; then # only build on 5k run
             foundationc build main.fn -o related
         fi &&
@@ -161,7 +163,7 @@ run_foundation() {
 
 run_go() {
     echo "Running Go" &&
-        cd ./go &&
+        cd "$ROOT_DIR/implementations/go" &&
         go build &&
         run_command "Go" $runs ./related &&
         check_output "related_posts_go.json"
@@ -169,7 +171,7 @@ run_go() {
 
 run_go_concurrent() {
     echo "Running Go Concurrent" &&
-        cd ./go_con &&
+        cd "$ROOT_DIR/implementations/go_con" &&
         go build &&
         run_command "Go Concurrent" $runs ./related_concurrent &&
         check_output "related_posts_go_con.json"
@@ -177,7 +179,7 @@ run_go_concurrent() {
 
 run_go_ho() {
     echo "Running Go HO" &&
-        cd ./go_ho &&
+        cd "$ROOT_DIR/implementations/go_ho" &&
         go build &&
         run_command "Go HO" $runs ./related_ho &&
         check_output "related_posts_go_ho.json"
@@ -185,7 +187,7 @@ run_go_ho() {
 
 run_c() {
     echo "Running C" &&
-        cd ./c &&
+        cd "$ROOT_DIR/implementations/c" &&
         if [ -z "$appendToFile" ]; then # only build on 5k run
             clang -O3 -std=c11 main.c -o related
         fi &&
@@ -195,7 +197,7 @@ run_c() {
 
 run_cpp() {
     echo "Running C++" &&
-        cd ./cpp &&
+        cd "$ROOT_DIR/implementations/cpp" &&
         if [ -z "$appendToFile" ]; then # only build on 5k run
             clang++ -O3 -std=c++20 -I./include main.cpp -o main
         fi &&
@@ -205,7 +207,7 @@ run_cpp() {
 
 run_cpp_con() {
     echo "Running C++ Concurrent" &&
-        cd ./cpp &&
+        cd "$ROOT_DIR/implementations/cpp" &&
         if [ -z "$appendToFile" ]; then # only build on 5k run
             clang++ -std=c++20 -pthread -I./include -O3 main_con.cpp -o main_con
         fi &&
@@ -215,7 +217,7 @@ run_cpp_con() {
 
 run_x86_asm() {
     echo "Running x86-64 Assembly" &&
-        cd ./x86_asm &&
+        cd "$ROOT_DIR/implementations/x86_asm" &&
         if [ -z "$appendToFile" ]; then # only build on 5k run
             g++ -O3 -std=c++20 main.cpp related_x86_64.S -o main
         fi &&
@@ -225,7 +227,7 @@ run_x86_asm() {
 
 run_rust() {
     echo "Running Rust" &&
-        cd ./rust &&
+        cd "$ROOT_DIR/implementations/rust" &&
         cargo build --release &&
         run_command "Rust" $runs ./target/release/rust &&
         check_output "related_posts_rust.json"
@@ -233,7 +235,7 @@ run_rust() {
 
 run_rust_con() {
     echo "Running Rust Rayon" &&
-        cd ./rust_con &&
+        cd "$ROOT_DIR/implementations/rust_con" &&
         cargo build --release &&
         run_command "Rust Concurrent" $runs ./target/release/rust_rayon &&
         check_output "related_posts_rust_con.json"
@@ -242,7 +244,7 @@ run_rust_con() {
 
 run_rust_ho() {
     echo "Running Rust HO" &&
-        cd ./rust_ho &&
+        cd "$ROOT_DIR/implementations/rust_ho" &&
         cargo build --release &&
         run_command "Rust HO" $runs ./target/release/rust_ho &&
         check_output "related_posts_rust_ho.json"
@@ -250,7 +252,7 @@ run_rust_ho() {
 
 run_python() {
     echo "Running Python" &&
-        cd ./python &&
+        cd "$ROOT_DIR/implementations/python" &&
         if [ ! -d "venv" ]; then
             python3 -m venv venv
         fi &&
@@ -263,7 +265,7 @@ run_python() {
 
 run_pypy() {
     echo "Running PyPy" &&
-        cd ./python &&
+        cd "$ROOT_DIR/implementations/python" &&
         if [ ! -d "venv" ]; then
             python3 -m venv venv
         fi &&
@@ -276,7 +278,7 @@ run_pypy() {
 
 run_python_np() {
     echo "Running Numpy" &&
-        cd ./python &&
+        cd "$ROOT_DIR/implementations/python" &&
         if [ ! -d "venv" ]; then
             python3 -m venv venv
         fi &&
@@ -290,7 +292,7 @@ run_python_np() {
 
 run_python_numba() {
     echo "Running Numba" &&
-        cd ./python &&
+        cd "$ROOT_DIR/implementations/python" &&
         if [ ! -d "venv" ]; then
             python3 -m venv venv
         fi &&
@@ -304,7 +306,7 @@ run_python_numba() {
 
 run_python_numba_con() {
     echo "Running Numba Concurrent" &&
-        cd ./python &&
+        cd "$ROOT_DIR/implementations/python" &&
         if [ ! -d "venv" ]; then
             python3 -m venv venv
         fi &&
@@ -318,7 +320,7 @@ run_python_numba_con() {
 
 run_crystal() {
     echo "Running Crystal" &&
-        cd ./crystal &&
+        cd "$ROOT_DIR/implementations/crystal" &&
         crystal build --release src/crystal.cr &&
         run_command "Crystal" $runs ./crystal &&
         check_output "related_posts_cr.json"
@@ -326,7 +328,7 @@ run_crystal() {
 
 run_zig() {
     echo "Running Zig" &&
-        cd ./zig &&
+        cd "$ROOT_DIR/implementations/zig" &&
         if [ -z "$appendToFile" ]; then # only build on 5k run
             zig build-exe -lc -O ReleaseSafe main.zig
         fi &&
@@ -336,7 +338,7 @@ run_zig() {
 
 run_zig_fast() {
     echo "Running Zig Fast" &&
-        cd ./zig &&
+        cd "$ROOT_DIR/implementations/zig" &&
         if [ -z "$appendToFile" ]; then # only build on 5k run
             zig build-exe -lc -O ReleaseFast main.zig
         fi &&
@@ -347,7 +349,7 @@ run_zig_fast() {
 
 run_zig_con() {
     echo "Running Zig" &&
-        cd ./zig_con &&
+        cd "$ROOT_DIR/implementations/zig_con" &&
         if [ -z "$appendToFile" ]; then # only build on 5k run
             zig build-exe -O ReleaseSafe main.zig
         fi &&
@@ -358,7 +360,7 @@ run_zig_con() {
 
 run_zig_con_fast() {
     echo "Running Zig" &&
-        cd ./zig_con &&
+        cd "$ROOT_DIR/implementations/zig_con" &&
         if [ -z "$appendToFile" ]; then # only build on 5k run
             zig build-exe -O ReleaseFast main.zig
         fi &&
@@ -369,7 +371,7 @@ run_zig_con_fast() {
 
 run_julia() {
     echo "Running Julia" &&
-        cd ./julia &&
+        cd "$ROOT_DIR/implementations/julia" &&
         julia -e 'using Pkg; Pkg.activate("Related"); Pkg.instantiate()' &&
         run_command "Julia" $runs julia --startup-file=no --project=Related -e "using Related; main()" &&
         check_output "related_posts_julia.json"
@@ -377,7 +379,7 @@ run_julia() {
 
 run_julia_highly_optimized() {
     echo "Running Julia Highly Optimized" &&
-        cd ./julia_highly_optimized &&
+        cd "$ROOT_DIR/implementations/julia_highly_optimized" &&
         julia -e 'using Pkg; Pkg.activate("RelatedHO"); Pkg.instantiate()' &&
         run_command "Julia HO" $runs julia --startup-file=no --project=RelatedHO -e "using RelatedHO; main()" &&
         check_output "related_posts_julia_highly_optimized.json"
@@ -385,7 +387,7 @@ run_julia_highly_optimized() {
 
 run_julia_con() {
     echo "Running Julia Concurrent" &&
-        cd ./julia_con &&
+        cd "$ROOT_DIR/implementations/julia_con" &&
         julia -e 'using Pkg; Pkg.activate("RelatedCon"); Pkg.instantiate()' &&
         run_command "Julia Concurrent" $runs julia --threads=auto --startup-file=no --project=RelatedCon -e "using RelatedCon; main()" &&
         check_output "related_posts_julia_con.json"
@@ -393,15 +395,15 @@ run_julia_con() {
 
 run_odin() {
     echo "Running Odin" &&
-        odin build ./odin -o:aggressive -out:./odin/related &&
-        cd ./odin &&
+        cd "$ROOT_DIR/implementations/odin" &&
+        odin build . -o:aggressive -out:./related &&
         run_command "Odin" $runs ./related &&
         check_output "related_posts_odin.json"
 }
 
 run_c3() {
     echo "Running c3" &&
-        cd ./c3 &&
+        cd "$ROOT_DIR/implementations/c3" &&
         c3c compile related.c3 json.c3 -O3 &&
         run_command "c3" $runs ./related &&
         check_output "related_posts_c3.json"
@@ -409,7 +411,7 @@ run_c3() {
 
 run_vlang() {
     echo "Running Vlang" &&
-        cd ./v &&
+        cd "$ROOT_DIR/implementations/v" &&
         v -prod -skip-unused related.v &&
         run_command "Vlang" $runs ./related &&
         check_output "related_posts_v.json"
@@ -418,22 +420,22 @@ run_vlang() {
 run_jq() {
     # run once as it's very slow. ~50s
     echo "Running jq" &&
-        cd ./jq &&
-        run_command "JQ" $slow_lang_runs jq -c -f ./related.jq ../posts.json >../related_posts_jq.json &&
+        cd "$ROOT_DIR/implementations/jq" &&
+        run_command "JQ" $slow_lang_runs sh -c 'jq -c -f ./related.jq ../../posts.json > ../../related_posts_jq.json' &&
         check_output "related_posts_jq.json"
 
 }
 
 run_dart() {
     echo "Running Dart VM" &&
-        cd ./dart &&
+        cd "$ROOT_DIR/implementations/dart" &&
         run_command "Dart VM" $runs dart related.dart &&
         check_output "related_posts_dart.json"
 }
 
 run_dart_aot() {
     echo "Running Dart AOT" &&
-        cd ./dart &&
+        cd "$ROOT_DIR/implementations/dart" &&
         if [ -z "$appendToFile" ]; then # only build on 5k run
             dart compile exe related.dart -o related
         fi &&
@@ -443,7 +445,7 @@ run_dart_aot() {
 
 run_swift() {
     echo "Running Swift" &&
-        cd ./swift &&
+        cd "$ROOT_DIR/implementations/swift" &&
         swift build -c release &&
         run_command "Swift" $runs ./.build/release/related &&
         check_output "related_posts_swift.json"
@@ -451,7 +453,7 @@ run_swift() {
 
 run_swift_con() {
     echo "Running Swift Concurrent" &&
-        cd ./swift_con &&
+        cd "$ROOT_DIR/implementations/swift_con" &&
         swift build -c release &&
         run_command "Swift Concurrent" $runs ./.build/release/related &&
         check_output "related_posts_swift_con.json"
@@ -459,14 +461,14 @@ run_swift_con() {
 
 run_arturo() {
     echo "Running Arturo" &&
-        cd ./arturo &&
+        cd "$ROOT_DIR/implementations/arturo" &&
         run_command "Arturo" $runs arturo related.art &&
         check_output "related_posts_arturo.json"
 }
 
 run_js() {
     echo "Running $1" &&
-        cd ./js &&
+        cd "$ROOT_DIR/implementations/js" &&
         title=$(echo "$1" | sed 's/\b\(.\)/\u\1/g') &&
         if [ "$1" = "deno" ]; then
             run_command "JS ($title)" $runs deno run --allow-read --allow-write deno.js
@@ -478,7 +480,7 @@ run_js() {
 
 run_bun_native() {
     echo "Running JS (Bun Native)" &&
-        cd ./js &&
+        cd "$ROOT_DIR/implementations/js" &&
         if [ -z "$appendToFile" ]; then # only build on 5k run
             bun compile ./bun_native.js --outfile ./related_bun_native
         fi &&
@@ -488,7 +490,7 @@ run_bun_native() {
 
 run_bun_native_ts() {
     echo "Running TypeScript (Bun Native)" &&
-        cd ./ts &&
+        cd "$ROOT_DIR/implementations/ts" &&
         if [ -z "$appendToFile" ]; then # only build on 5k run
             bun compile ./bun_native.ts --outfile ./related_bun_native_ts
         fi &&
@@ -498,7 +500,7 @@ run_bun_native_ts() {
 
 run_perry() {
     echo "Running TypeScript (Perry)" &&
-        cd ./ts &&
+        cd "$ROOT_DIR/implementations/ts" &&
         if [ -z "$appendToFile" ]; then # only build on 5k run
             perry compile ./perry.ts -o ./perry_bin
         fi &&
@@ -508,7 +510,7 @@ run_perry() {
 
 run_scriptc() {
     echo "Running TypeScript (scriptc)" &&
-        cd ./ts &&
+        cd "$ROOT_DIR/implementations/ts" &&
         if [ -z "$appendToFile" ]; then # only build on 5k run
             scriptc build ./scriptc.ts -o ./related_scriptc
         fi &&
@@ -518,7 +520,7 @@ run_scriptc() {
 
 run_fortran() {
     echo "Running Fortran" &&
-        cd ./fortran &&
+        cd "$ROOT_DIR/implementations/fortran" &&
         if [ -z "$appendToFile" ]; then # only build on 5k run
             gfortran -O3 -ffree-line-length-none -I/usr/local/include \
                 -L/usr/local/lib related.f90 -ljsonfortran -o related
@@ -529,7 +531,7 @@ run_fortran() {
 
 run_hare() {
     echo "Running Hare" &&
-        cd ./hare &&
+        cd "$ROOT_DIR/implementations/hare" &&
         if [ -z "$appendToFile" ]; then # only build on 5k run
             hare build -R -o related ./related.ha
         fi &&
@@ -539,7 +541,7 @@ run_hare() {
 
 run_goose() {
     echo "Running Goose" &&
-        cd ./goose &&
+        cd "$ROOT_DIR/implementations/goose" &&
         if [ -z "$appendToFile" ]; then # only build on 5k run
             goose build -o related related.goose
         fi &&
@@ -549,7 +551,7 @@ run_goose() {
 
 run_moonbit() {
     echo "Running MoonBit" &&
-        cd ./moonbit &&
+        cd "$ROOT_DIR/implementations/moonbit" &&
         if [ -z "$appendToFile" ]; then # only build on 5k run
             moon build --target native --release &&
                 cp _build/native/release/build/main/main.exe ./related
@@ -560,7 +562,7 @@ run_moonbit() {
 
 run_kova() {
     echo "Running Kova" &&
-        cd ./kova &&
+        cd "$ROOT_DIR/implementations/kova" &&
         if [ -z "$appendToFile" ]; then # only build on 5k run
             kova build --release --out-dir=. >/dev/null
         fi &&
@@ -570,7 +572,7 @@ run_kova() {
 
 run_blood() {
     echo "Running Blood" &&
-        cd ./blood &&
+        cd "$ROOT_DIR/implementations/blood" &&
         if [ -z "$appendToFile" ]; then # only build on 5k run
             BLOOD_CPU=generic blood build --release --opt 3 related.main -o related
         fi &&
@@ -580,7 +582,7 @@ run_blood() {
 
 run_blood_con() {
     echo "Running Blood Concurrent" &&
-        cd ./blood_con &&
+        cd "$ROOT_DIR/implementations/blood_con" &&
         if [ -z "$appendToFile" ]; then # only build on 5k run
             BLOOD_CPU=generic blood build --release --opt 3 related.main -o related
         fi &&
@@ -590,7 +592,7 @@ run_blood_con() {
 
 run_nax() {
     echo "Running Nax" &&
-        cd ./nax &&
+        cd "$ROOT_DIR/implementations/nax" &&
         if [ -z "$appendToFile" ]; then # only build on 5k run
             nax build ./related.n -o ./related
         fi &&
@@ -600,7 +602,7 @@ run_nax() {
 
 run_haxe() {
     echo "Running Haxe" &&
-        cd ./haxe &&
+        cd "$ROOT_DIR/implementations/haxe" &&
         if [ -z "$appendToFile" ]; then # only build on 5k run
             haxe build.hxml
         fi &&
@@ -610,7 +612,7 @@ run_haxe() {
 
 run_gleam() {
     echo "Running Gleam" &&
-        cd ./gleam &&
+        cd "$ROOT_DIR/implementations/gleam" &&
         if [ -z "$appendToFile" ]; then # only build on 5k run
             gleam deps download &&
                 gleam build
@@ -622,7 +624,7 @@ run_gleam() {
 
 run_mojo() {
     echo "Running Mojo" &&
-        cd ./mojo &&
+        cd "$ROOT_DIR/implementations/mojo" &&
         if [ -z "$appendToFile" ]; then # only build on 5k run
             mojo build -o related main.mojo
         fi &&
@@ -632,7 +634,7 @@ run_mojo() {
 
 run_flix() {
     echo "Running Flix" &&
-        cd ./flix &&
+        cd "$ROOT_DIR/implementations/flix" &&
         if [ -z "$appendToFile" ]; then # only build on 5k run
             java -jar /opt/flix.jar build-jar
         fi &&
@@ -643,7 +645,7 @@ run_flix() {
 run_java() {
     VM_OPTIONS="-XX:+UseSerialGC"
     echo "Running Java (JIT)" &&
-        cd ./java &&
+        cd "$ROOT_DIR/implementations/java" &&
         java -version &&
         mvn -q -B -Pjvm clean package &&
         run_command "Java (JIT)" $runs java $VM_OPTIONS -jar ./target/main.jar &&
@@ -654,7 +656,7 @@ run_java() {
 run_java_con() {
     VM_OPTIONS="-XX:+UseSerialGC"
     echo "Running Java (JIT)" &&
-        cd ./java &&
+        cd "$ROOT_DIR/implementations/java" &&
         java -version &&
         mvn -q -B -Pjvm_con clean package &&
         run_command "Java Concurrent (JIT)" $runs java $VM_OPTIONS -jar ./target/main.jar &&
@@ -665,7 +667,7 @@ run_java_con() {
 run_java_graal() {
     export JAVA_HOME="$GRAALVM_HOME"
     echo "Running Java (GraalVM)" &&
-        cd ./java &&
+        cd "$ROOT_DIR/implementations/java" &&
         java -version &&
         mvn -q -B clean package &&
         mvn -q -B -Pnative,pgo package &&
@@ -676,7 +678,7 @@ run_java_graal() {
 
 run_java_graal_con() {
     echo "Running Java (GraalVM) Concurrent" &&
-        cd ./java &&
+        cd "$ROOT_DIR/implementations/java" &&
         java -version &&
         mvn -q -B -Pnative,pgo,parallel clean package &&
         run_command "Java (GraalVM) Concurrent" $runs ./target/related &&
@@ -707,7 +709,7 @@ build_nim_related() {
 
 run_nim() {
     echo "Running Nim" &&
-        cd ./nim &&
+        cd "$ROOT_DIR/implementations/nim" &&
         if [ -z "$appendToFile" ]; then # only build on 5k run
             nimble -y install -d &&
                 build_nim_related
@@ -718,7 +720,7 @@ run_nim() {
 
 run_nim_con() {
     echo "Running Nim Concurrent" &&
-        cd ./nim_con &&
+        cd "$ROOT_DIR/implementations/nim_con" &&
         if [ -z "$appendToFile" ]; then # only build on 5k run
             nimble -y install -d &&
                 ./build.sh clang
@@ -729,31 +731,29 @@ run_nim_con() {
 
 run_fsharp() {
     echo "Running FSharp (JIT)" &&
-        cd ./fsharp/jit &&
+        cd "$ROOT_DIR/implementations/fsharp/jit" &&
         if [ -z "$appendToFile" ]; then # only build on 5k run
             dotnet restore &&
                 dotnet publish -c release
         fi &&
         run_command "F# (JIT)" $runs ./bin/release/net10.0/fsharp_jit &&
-        cd .. &&
         check_output "related_posts_fsharp_jit.json"
 }
 
 run_fsharp_aot() {
     echo "Running FSharp (AOT)" &&
-        cd ./fsharp/aot &&
+        cd "$ROOT_DIR/implementations/fsharp/aot" &&
         if [ -z "$appendToFile" ]; then # only build on 5k run
             dotnet restore &&
                 dotnet publish -c release --self-contained -p PublishAot=true -o "bin/release/net10.0/aot"
         fi &&
         run_command "F# (AOT)" $runs ./bin/release/net10.0/aot/fsharp_aot &&
-        cd .. &&
         check_output "related_posts_fsharp_aot.json"
 }
 
 run_fsharp_con() {
     echo "Running FSharp Concurrent" &&
-        cd ./fsharp_con &&
+        cd "$ROOT_DIR/implementations/fsharp_con" &&
         if [ -z "$appendToFile" ]; then # only build on 5k run
             dotnet restore &&
                 dotnet publish -c release
@@ -764,7 +764,7 @@ run_fsharp_con() {
 
 run_fsharp_con_aot() {
     echo "Running FSharp Concurrent (AOT)" &&
-        cd ./fsharp_con &&
+        cd "$ROOT_DIR/implementations/fsharp_con" &&
         if [ -z "$appendToFile" ]; then # subsequent runs
             dotnet restore &&
                 dotnet publish -c release --self-contained -p PublishAot=true -o "bin/release/net10.0/aot"
@@ -775,7 +775,7 @@ run_fsharp_con_aot() {
 
 run_csharp() {
     echo "Running CSharp (JIT)" &&
-        cd ./csharp &&
+        cd "$ROOT_DIR/implementations/csharp" &&
         if [ -z "$appendToFile" ]; then # subsequent runs
             dotnet publish -c release --self-contained -o "bin/release/net10.0/jit"
         fi &&
@@ -785,7 +785,7 @@ run_csharp() {
 
 run_csharp_aot() {
     echo "Running CSharp (AOT)" &&
-        cd ./csharp &&
+        cd "$ROOT_DIR/implementations/csharp" &&
         if [ -z "$appendToFile" ]; then # subsequent runs
             dotnet publish -c release --self-contained -p PublishAot=true -o "bin/release/net10.0/aot"
         fi &&
@@ -795,7 +795,7 @@ run_csharp_aot() {
 
 run_csharp_con() {
     echo "Running CSharp Concurrent (JIT)" &&
-        cd ./csharp_con &&
+        cd "$ROOT_DIR/implementations/csharp_con" &&
         if [ -z "$appendToFile" ]; then # subsequent runs
             dotnet publish -c release --self-contained -o "bin/release/net10.0/jit"
         fi &&
@@ -805,7 +805,7 @@ run_csharp_con() {
 
 run_csharp_con_aot() {
     echo "Running CSharp Concurrent (AOT)" &&
-        cd ./csharp_con &&
+        cd "$ROOT_DIR/implementations/csharp_con" &&
         if [ -z "$appendToFile" ]; then # subsequent runs
             dotnet publish -c release --self-contained -p PublishAot=true -o "bin/release/net10.0/aot"
         fi &&
@@ -815,7 +815,7 @@ run_csharp_con_aot() {
 
 run_luajit() {
     echo "Running LuaJIT" &&
-        cd ./lua &&
+        cd "$ROOT_DIR/implementations/lua" &&
         if [ -z "$appendToFile" ]; then # subsequent runs
             # No --lua-version: Debian's luarocks is version-pinned, and that flag
             # loses the include path ("Failed finding Lua header files" even with
@@ -830,7 +830,7 @@ run_luajit() {
 
 run_luajit_jit_off() {
     echo "Running LuaJIT (JIT OFF)" &&
-        cd ./lua &&
+        cd "$ROOT_DIR/implementations/lua" &&
         if [ -z "$appendToFile" ]; then # subsequent runs
             # see run_luajit: no --lua-version on Debian's version-pinned luarocks
             sudo luarocks install luasocket
@@ -842,14 +842,14 @@ run_luajit_jit_off() {
 run_lua() {
     echo "Running Lua" &&
         sudo luarocks install luasocket &&
-        cd ./lua &&
+        cd "$ROOT_DIR/implementations/lua" &&
         run_command "Lua" $slow_lang_runs lua only_lua.lua &&
         check_output "related_posts_lua.json"
 }
 
 run_ocaml() {
     echo "Running Ocaml" &&
-        cd ./ocaml &&
+        cd "$ROOT_DIR/implementations/ocaml" &&
         if [ -z "$appendToFile" ]; then # only build on 5k run
             opam install . --deps-only -y &&
                 opam exec -- dune build
@@ -860,7 +860,7 @@ run_ocaml() {
 
 run_haskell() {
     echo "Running Haskell" &&
-        cd ./haskell &&
+        cd "$ROOT_DIR/implementations/haskell" &&
         cabal build &&
         run_command "Haskell" $runs "$(cabal list-bin related-post-gen)" &&
         check_output "related_posts_haskell.json"
@@ -868,7 +868,7 @@ run_haskell() {
 
 run_d() (
     echo "Running D" &&
-        cd ./d &&
+        cd "$ROOT_DIR/implementations/d" &&
         dub build --build=release &&
         run_command "D" $runs ./related &&
         check_output "related_posts_d.json"
@@ -876,7 +876,7 @@ run_d() (
 
 run_d_v2() (
     echo "Running D v2" &&
-        cd ./d_v2 &&
+        cd "$ROOT_DIR/implementations/d_v2" &&
         dub build --build=release &&
         run_command "D (v2)" $runs ./related &&
         check_output "related_posts_d2.json"
@@ -884,7 +884,7 @@ run_d_v2() (
 
 run_d_optimized() {
     echo "Running D Highly optimized" &&
-        cd ./d_highly_optimized &&
+        cd "$ROOT_DIR/implementations/d_highly_optimized" &&
         dub build --build=release &&
         run_command "D HO" $runs ./related &&
         check_output "related_posts_d_optimized.json"
@@ -892,7 +892,7 @@ run_d_optimized() {
 
 run_d_con() {
     echo "Running D Concurrent" &&
-        cd ./d_con &&
+        cd "$ROOT_DIR/implementations/d_con" &&
         dub build --build=release &&
         run_command "D Concurrent" $runs ./related_concurrent &&
         check_output "related_posts_d_con.json"
@@ -900,7 +900,7 @@ run_d_con() {
 
 run_d_con_v2() {
     echo "Running D Concurrent (v2)" &&
-        cd ./d_con_v2 &&
+        cd "$ROOT_DIR/implementations/d_con_v2" &&
         dub build --build=release &&
         run_command "D Concurrent (v2)" $runs ./related_concurrent &&
         check_output "related_posts_d_con_v2.json"
@@ -908,7 +908,7 @@ run_d_con_v2() {
 
 run_erlang() {
     echo "Running Erlang" &&
-        cd ./erlang &&
+        cd "$ROOT_DIR/implementations/erlang" &&
         rebar3 escriptize &&
         run_command "Erlang" $slow_lang_runs ./_build/default/bin/related_erl &&
         check_output "related_posts_erlang.json"
@@ -916,7 +916,7 @@ run_erlang() {
 
 run_common_lisp_sbcl() {
     echo "Running Common Lisp (SBCL)" &&
-        cd ./common-lisp &&
+        cd "$ROOT_DIR/implementations/common-lisp" &&
         sbcl --control-stack-size 10 --non-interactive --load related.lisp
     run_command "Common Lisp (SBCL)" $slow_lang_runs ./related &&
         check_output "related-cl.json"
@@ -924,7 +924,7 @@ run_common_lisp_sbcl() {
 
 run_clojure() {
     echo "Running Clojure" &&
-        cd ./clojure &&
+        cd "$ROOT_DIR/implementations/clojure" &&
         lein uberjar &&
         run_command "Clojure" $runs java -jar ./target/related.jar &&
         check_output "related_posts_clj.json"
@@ -932,28 +932,28 @@ run_clojure() {
 
 run_ruby() {
     echo "Running ruby" &&
-        cd ./ruby &&
+        cd "$ROOT_DIR/implementations/ruby" &&
         run_command "Ruby" $slow_lang_runs ruby related.rb &&
         check_output "related_posts_ruby.json"
 }
 
 run_php() {
     echo "Running PHP" &&
-        cd ./php &&
+        cd "$ROOT_DIR/implementations/php" &&
         run_command "PHP" $slow_lang_runs php ./related.php &&
         check_output "related_posts_php.json"
 }
 
 run_dascript() {
     echo "Running daScript (interpreted)" &&
-        cd ./dascript &&
+        cd "$ROOT_DIR/implementations/dascript" &&
         run_command "daScript (interpreted)" $slow_lang_runs das related.das &&
         check_output "related_posts_dascript.json"
 }
 
 run_racket() {
     echo "Running Racket" &&
-        cd ./racket &&
+        cd "$ROOT_DIR/implementations/racket" &&
         if [ -z "$appendToFile" ]; then # only build on 5k run
             raco pkg install --auto --name related --no-docs --skip-installed &&
                 raco make related.rkt
@@ -964,7 +964,7 @@ run_racket() {
 
 run_typed_racket() {
     echo "Running Typed Racket" &&
-        cd ./racket &&
+        cd "$ROOT_DIR/implementations/racket" &&
         if [ -z "$appendToFile" ]; then # only build on 5k run
             raco pkg install --auto --name related --no-docs --skip-installed &&
                 raco make typed/related.rkt
@@ -975,7 +975,7 @@ run_typed_racket() {
 
 run_lobster_jit() {
     echo "Running Lobster (JIT)" &&
-        cd ./lobster &&
+        cd "$ROOT_DIR/implementations/lobster" &&
         run_command "Lobster (JIT)" $slow_lang_runs lobster related.lobster &&
         check_output "related_posts_lobster.json"
 }
@@ -990,23 +990,23 @@ run_lobster_cpp() {
 
     lobster_git_dir=$(dirname "$(dirname "$lobster_bin")")
 
-    current_directory=$(pwd)
+    current_directory="$ROOT_DIR"
 
     echo "Running Lobster (C++ Backend)" &&
-        cp lobster "$lobster_git_dir/lobster" -r --force &&
+        cp "$ROOT_DIR/implementations/lobster" "$lobster_git_dir/lobster" -r --force &&
         cd "$lobster_git_dir" &&
         lobster --cpp lobster/related.lobster &&
         cd dev &&
         cmake -DCMAKE_BUILD_TYPE=Release -DLOBSTER_ENGINE=OFF -DLOBSTER_TOCPP=ON && make -j8 &&
         cd "$current_directory" &&
-        cd ./lobster &&
+        cd "$ROOT_DIR/implementations/lobster" &&
         run_command "Lobster (C++)" $runs compiled_lobster &&
         check_output "related_posts_lobster.json"
 }
 
 run_scala_native() {
     echo "Running Scala Native" &&
-        cd ./scala_native &&
+        cd "$ROOT_DIR/implementations/scala_native" &&
         if [ -z "$appendToFile" ]; then # only build on 5k run
             sbt nativeLink
         fi &&
@@ -1017,22 +1017,22 @@ run_scala_native() {
 
 run_r() {
     echo "Running R" &&
-        cd ./r &&
+        cd "$ROOT_DIR/implementations/r" &&
         run_command "R" $slow_lang_runs Rscript -e 'source("related.R", echo=FALSE, print.eval=FALSE)' &&
-        cp related_posts_r.json ../related_posts_r.json &&
+        cp related_posts_r.json ../../related_posts_r.json &&
         check_output "related_posts_r.json"
 }
 
 run_r_tabulate() {
     echo "Running R (tabulate)" &&
-        cd ./r &&
+        cd "$ROOT_DIR/implementations/r" &&
         run_command "R (tabulate)" $slow_lang_runs Rscript ./related_tabulate.R &&
         check_output "related_posts_r.json"
 }
 
 run_inko() {
     echo "Running Inko" &&
-        cd ./inko &&
+        cd "$ROOT_DIR/implementations/inko" &&
         if [ -z "$appendToFile" ]; then # only build on 5k run
             inko build --opt aggressive
         fi &&
@@ -1042,7 +1042,7 @@ run_inko() {
 
 run_neat() {
     echo "Running Neat" &&
-        cd ./neat &&
+        cd "$ROOT_DIR/implementations/neat" &&
         neat -optimize related.nt &&
         run_command "Neat" $runs ./related &&
         check_output "related_posts_neat.json"
@@ -1050,7 +1050,7 @@ run_neat() {
 
 run_copper() {
     echo "Running Copper" &&
-        cd ./copper &&
+        cd "$ROOT_DIR/implementations/copper" &&
         if [ -z "$appendToFile" ]; then # only build on 5k run
             copper -o related ./related.co
         fi &&
@@ -1059,7 +1059,7 @@ run_copper() {
 }
 
 check_output() {
-    cd ..
+    cd "$ROOT_DIR"
 
     # only check output if we're not appending to a file. ie: 1st round
     if [ -z "$appendToFile" ]; then
@@ -1545,82 +1545,46 @@ elif [ "$first_arg" = "all" ]; then
 elif [ "$first_arg" = "clean" ]; then
 
     echo "cleaning" &&
-        cd go && rm -f related &&
-        cd .. &&
-        cd go_con && rm -f related_concurrent &&
-        cd .. &&
-        cd go_ho && rm -f related_ho &&
-        cd .. &&
-        cd rust && cargo clean &&
-        cd .. &&
-        cd rust_con && cargo clean &&
-        cd .. &&
-        cd c3 && rm -f related &&
-        cd .. &&
-        cd d && rm -f related &&
-        cd .. &&
-        cd d_con && rm -f related_concurrent &&
-        cd .. &&
-        cd d_v2 && rm -f related &&
-        cd .. &&
-        cd d_highly_optimized && rm -f related &&
-        cd .. &&
-        cd d_con_v2 && rm -f related_concurrent &&
-        cd .. &&
-        cd c && rm -f related &&
-        cd .. &&
-        cd ultra && rm -f related &&
-        cd .. &&
-        cd osprey && rm -f related &&
-        cd .. &&
-        cd foundation && rm -f related &&
-        cd .. &&
-        cd erlang && rm -rf _build/ rebar.lock &&
-        cd .. &&
-        cd python && rm -rf venv/ &&
-        cd .. &&
-        cd swift && swift package reset &&
-        cd .. &&
-        cd swift_con && swift package reset &&
-        cd .. &&
-        cd zig && rm -f main main.o &&
-        cd .. &&
-        cd zig_con && rm -f main main.o &&
-        cd .. &&
-        cd ts && rm -f perry_bin related_perry related_scriptc related_bun_native_ts &&
-        cd .. &&
-        cd js && rm -f related_bun_native &&
-        cd .. &&
-        cd fortran && rm -f related &&
-        cd .. &&
-        cd hare && rm -f related &&
-        cd .. &&
-        cd goose && rm -f related &&
-        cd .. &&
-        cd moonbit && rm -f related && rm -rf _build .mooncakes &&
-        cd .. &&
-        cd kova && rm -f related && rm -rf kova-out &&
-        cd .. &&
-        cd blood && rm -f related && rm -rf .blood &&
-        cd .. &&
-        cd blood_con && rm -f related && rm -rf .blood &&
-        cd .. &&
-        cd nax && rm -f related &&
-        cd .. &&
-        cd haxe && rm -rf bin &&
-        cd .. &&
-        cd gleam && rm -rf build erl_crash.dump &&
-        cd .. &&
-        cd mojo && rm -f related &&
-        cd .. &&
-        cd flix && rm -rf artifact build lib packages.lock &&
-        cd .. &&
-        cd copper && rm -f related &&
-        cd .. &&
-        cd java && mvn -q -B clean &&
-        cd .. &&
+        cd "$ROOT_DIR/implementations/go" && rm -f related &&
+        cd "$ROOT_DIR/implementations/go_con" && rm -f related_concurrent &&
+        cd "$ROOT_DIR/implementations/go_ho" && rm -f related_ho &&
+        cd "$ROOT_DIR/implementations/rust" && cargo clean &&
+        cd "$ROOT_DIR/implementations/rust_con" && cargo clean &&
+        cd "$ROOT_DIR/implementations/rust_ho" && cargo clean &&
+        cd "$ROOT_DIR/implementations/c3" && rm -f related &&
+        cd "$ROOT_DIR/implementations/d" && rm -f related &&
+        cd "$ROOT_DIR/implementations/d_con" && rm -f related_concurrent &&
+        cd "$ROOT_DIR/implementations/d_v2" && rm -f related &&
+        cd "$ROOT_DIR/implementations/d_highly_optimized" && rm -f related &&
+        cd "$ROOT_DIR/implementations/d_con_v2" && rm -f related_concurrent &&
+        cd "$ROOT_DIR/implementations/c" && rm -f related &&
+        cd "$ROOT_DIR/implementations/ultra" && rm -f related &&
+        cd "$ROOT_DIR/implementations/osprey" && rm -f related &&
+        cd "$ROOT_DIR/implementations/foundation" && rm -f related &&
+        cd "$ROOT_DIR/implementations/erlang" && rm -rf _build/ rebar.lock &&
+        cd "$ROOT_DIR/implementations/python" && rm -rf venv/ &&
+        cd "$ROOT_DIR/implementations/swift" && swift package reset &&
+        cd "$ROOT_DIR/implementations/swift_con" && swift package reset &&
+        cd "$ROOT_DIR/implementations/zig" && rm -f main main.o &&
+        cd "$ROOT_DIR/implementations/zig_con" && rm -f main main.o &&
+        cd "$ROOT_DIR/implementations/ts" && rm -f perry_bin related_perry related_scriptc related_bun_native_ts &&
+        cd "$ROOT_DIR/implementations/js" && rm -f related_bun_native &&
+        cd "$ROOT_DIR/implementations/fortran" && rm -f related &&
+        cd "$ROOT_DIR/implementations/hare" && rm -f related &&
+        cd "$ROOT_DIR/implementations/goose" && rm -f related &&
+        cd "$ROOT_DIR/implementations/moonbit" && rm -f related && rm -rf _build .mooncakes &&
+        cd "$ROOT_DIR/implementations/kova" && rm -f related && rm -rf kova-out &&
+        cd "$ROOT_DIR/implementations/blood" && rm -f related && rm -rf .blood &&
+        cd "$ROOT_DIR/implementations/blood_con" && rm -f related && rm -rf .blood &&
+        cd "$ROOT_DIR/implementations/nax" && rm -f related &&
+        cd "$ROOT_DIR/implementations/haxe" && rm -rf bin &&
+        cd "$ROOT_DIR/implementations/gleam" && rm -rf build erl_crash.dump &&
+        cd "$ROOT_DIR/implementations/mojo" && rm -f related &&
+        cd "$ROOT_DIR/implementations/flix" && rm -rf artifact build lib packages.lock &&
+        cd "$ROOT_DIR/implementations/copper" && rm -f related &&
+        cd "$ROOT_DIR/implementations/java" && mvn -q -B clean &&
+        cd "$ROOT_DIR" &&
         rm -f related_*.json
-
 else
 
     echo "Valid args: go | go_con | go_ho | c | rust | rust_con | d | d_con | r | py | numpy | erlang | cl | numba | numba_con | cr | zig_fast | zig_con | odin | c3 | jq | julia | julia_highly_optimized | julia_con | v | dart | swift | swift_con | node | bun | bun_native | bun_native_ts | deno | perry | scriptc | fortran | hare | goose | moonbit | kova | blood | blood_con | flix | nax | copper | haxe | gleam | mojo | java | java_graal | java_graal_con | nim | luajit | lua | fsharp | fsharp_aot | fsharp_con | csharp | csharp_aot | | php | dascript | ultra | osprey | foundation | all | clean. Unknown argument: $first_arg"

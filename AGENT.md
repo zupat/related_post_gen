@@ -16,7 +16,7 @@ If you only read three files, read `run.sh` (how a language is executed),
 
 ```
 gen_fake_posts.py N        →  posts.json (5k / 20k / 60k posts, 28 fixed tags, 4-5 per post)
-<language>/                →  related_posts_<lang>.json   (top 5 per post)
+implementations/<language>/ → related_posts_<lang>.json   (top 5 per post)
 verify.py                  →  compares against correct_related.json
                               (sum of shared-tag counts over the 5 related posts)
 raw_results_<test>.md      →  one file per test, three sections (5k, 20k, 60k),
@@ -36,7 +36,7 @@ Published numbers are machine-specific: `readme.md` carries a
 | Path | What it is |
 |---|---|
 | `posts.json`, `correct_related.json` | 5k-post input and the expected shared-tag sums |
-| `<lang>/` … | one directory per implementation (go, rust, cpp, java, fsharp, …) |
+| `implementations/<lang>/` … | one directory per implementation (go, rust, cpp, java, fsharp, …) |
 | `run.sh` | test driver: builds and runs one implementation, writes the results section |
 | `verify.py` | correctness check (shared-tag sum over the top 5) |
 | `gen_fake_posts.py` | dataset generator: `python gen_fake_posts.py 20000` writes `posts.json` |
@@ -81,8 +81,10 @@ posts (`verify.py`), so tie-breaking and ordering inside `related` are free.
 ./run.sh <test-name> <outfile> append   # appends, 3 runs (2 for slow languages)
 ```
 
-- Dispatches to `run_<test>()`, which `cd`s into the language directory, builds (first
-  round only) and calls `run_command "<Title>" <runs> <binary>`.
+- Dispatches to `run_<test>()`, which `cd`s into `implementations/<lang>/`, builds (first
+  round only) and calls `run_command "<Title>" <runs> <binary>`. Implementations read
+  `../../posts.json` and write `../../related_posts_<lang>.json` (relative to their own
+  directory), and `check_output` returns to the repo root before running `verify.py`.
 - `run_command` runs the binary `runs` times through GNU `time`, prefixes each line with
   a tab and `tee -a`s it into `$outfile`. The **GNU `time` binary and `which` must exist**
   in the image (`run.sh` refuses to start otherwise).
@@ -97,10 +99,10 @@ posts (`verify.py`), so tie-breaking and ordering inside `related` are free.
   test on a mismatch.
 - `$outfile` is resolved to an **absolute path** at startup: runners may `cd` arbitrarily
   deep (`fsharp` goes two levels down). Do not reintroduce a relative `"../$outfile"`.
-- Runners end with `check_output` **and** a `cd ..` convention: `run.sh` moves up one
-  level per runner `cd`, and `check_output` moves up the last one.
+- `check_output` returns to the repo root (`$ROOT_DIR`) before running `verify.py`,
+  so runners can `cd` to any depth inside `implementations/`.
 
-Adding a language: create `<dir>/`, add `run_<name>()` + dispatch + (if it belongs in
+Adding a language: create `implementations/<dir>/`, add `run_<name>()` + dispatch + (if it belongs in
 `all`) the `all` list, add `["<test>"]="<image>"` to `docker_run.sh`, add
 `dockerfiles/<image>.Dockerfile`, and make sure `./run.sh <test> out.md` produces
 `related_posts_<lang>.json` + a valid results section.

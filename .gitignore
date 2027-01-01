@@ -1,54 +1,54 @@
-rust/target
-rust_con/target
-rust_ho/target
-go/related
-common-lisp/related
-go_con/related_concurrent
-go_ho/related_ho
-odin/main
+implementations/rust/target
+implementations/rust_con/target
+implementations/rust_ho/target
+implementations/go/related
+implementations/common-lisp/related
+implementations/go_con/related_concurrent
+implementations/go_ho/related_ho
+implementations/odin/main
 related[-_]*.json
 .DS_Store
 .vscode/
 venv/
 __pycache__/
 .idea/
-python/*.py.pclprof
-crystal/lib/
-crystal/.shards/
+implementations/python/*.py.pclprof
+implementations/crystal/lib/
+implementations/crystal/.shards/
 *.dwarf
-crystal/crystal
+implementations/crystal/crystal
 ols.json
-odin/related
-c3/related
+implementations/odin/related
+implementations/c3/related
 .dart_tool/
-v/related
+implementations/v/related
 
 # Java
-java/target
-java/.idea
-java/*.iml
+implementations/java/target
+implementations/java/.idea
+implementations/java/*.iml
 .idea/
 
 # Zig
 zig-cache
-zig/main
-zig/main.o
+implementations/zig/main
+implementations/zig/main.o
 
 .vscode
-dart/related
-nim/src/nim
-nim/src/related
+implementations/dart/related
+implementations/nim/src/nim
+implementations/nim/src/related
 
 # Clojure
-clojure/target
-clojure/.idea
-clojure/.*iml
-clojure/related.iml
-clojure/.nrepl-port
+implementations/clojure/target
+implementations/clojure/.idea
+implementations/clojure/.*iml
+implementations/clojure/related.iml
+implementations/clojure/.nrepl-port
 
 .fake
-c/related
-cpp/main
+implementations/c/related
+implementations/cpp/main
 
 .metals/
 .bsp/
@@ -60,69 +60,69 @@ results/.campaign-ignore
 *_temp.Dockerfile
 
 # Bun native AOT implementations
-js/related_bun_native
-ts/related_bun_native_ts
+implementations/js/related_bun_native
+implementations/ts/related_bun_native_ts
 
 # TypeScript AOT implementations
-ts/perry_bin
-ts/related_perry
-ts/related_scriptc
-ts/node_modules/
-ts/.scriptc/
-ts/package-lock.json
+implementations/ts/perry_bin
+implementations/ts/related_perry
+implementations/ts/related_scriptc
+implementations/ts/node_modules/
+implementations/ts/.scriptc/
+implementations/ts/package-lock.json
 
 # Fortran
-fortran/related
+implementations/fortran/related
 
 # Hare
-hare/related
+implementations/hare/related
 
 # MoonBit
-moonbit/related
-moonbit/_build/
-moonbit/target/
-moonbit/.mooncakes/
+implementations/moonbit/related
+implementations/moonbit/_build/
+implementations/moonbit/target/
+implementations/moonbit/.mooncakes/
 
 # Nax
-nax/related
+implementations/nax/related
 
 # Copper
-copper/related
+implementations/copper/related
 
 # Gleam
-gleam/build/
-gleam/erl_crash.dump
+implementations/gleam/build/
+implementations/gleam/erl_crash.dump
 
 # Mojo
-mojo/related
+implementations/mojo/related
 
 # Haxe
-haxe/bin/
+implementations/haxe/bin/
 
 # Flix
-flix/artifact/
-flix/build/
-flix/lib/
-flix/packages.lock
+implementations/flix/artifact/
+implementations/flix/build/
+implementations/flix/lib/
+implementations/flix/packages.lock
 
 # Goose
-goose/related
+implementations/goose/related
 
 # UltraLang
-ultra/related
+implementations/ultra/related
 
 # Osprey
-osprey/related
+implementations/osprey/related
 
 # Blood
-blood/related
-blood/.blood/
-blood_con/related
-blood_con/.blood/
+implementations/blood/related
+implementations/blood/.blood/
+implementations/blood_con/related
+implementations/blood_con/.blood/
 
 # Kova
-kova/related
-kova/kova-out/
+implementations/kova/related
+implementations/kova/kova-out/
 
 # Foundation
-foundation/related
+implementations/foundation/related

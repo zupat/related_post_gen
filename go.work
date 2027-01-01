@@ -1,7 +1,7 @@
 go 1.21.4
 
 use (
-	./go
-	./go_con
-	./go_ho
+	./implementations/go
+	./implementations/go_con
+	./implementations/go_ho
 )
