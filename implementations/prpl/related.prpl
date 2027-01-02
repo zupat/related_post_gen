@@ -1,0 +1,166 @@
+use `std/fs`
+use `std/json`
+use `std/map`
+use `std/time`
+
+fn compute_related(
+    n: int,
+    post_tag_offsets: int[],
+    post_tag_flat: int[],
+    tag_offsets: int[],
+    tag_flat: int[]
+): int[] {
+    let mut counts: int[] = fill(n, 0)
+    let mut result: int[] = fill(n * 5, 0)
+    for i in 0..n {
+        for c in 0..n {
+            counts[c] = 0
+        }
+
+        let t_start = post_tag_offsets[i]
+        let t_end = post_tag_offsets[i + 1]
+        for t_idx in t_start..t_end {
+            let tid = post_tag_flat[t_idx]
+            let p_start = tag_offsets[tid]
+            let p_end = tag_offsets[tid + 1]
+            for p_idx in p_start..p_end {
+                let other = tag_flat[p_idx]
+                counts[other] = counts[other] + 1
+            }
+        }
+        counts[i] = 0
+
+        let mut c0 = 0
+        let mut c1 = 0
+        let mut c2 = 0
+        let mut c3 = 0
+        let mut c4 = 0
+        let mut i0 = 0
+        let mut i1 = 0
+        let mut i2 = 0
+        let mut i3 = 0
+        let mut i4 = 0
+
+        for idx in 0..n {
+            let score = counts[idx]
+            if score > c4 {
+                if score > c3 {
+                    c4 = c3
+                    i4 = i3
+                    if score > c2 {
+                        c3 = c2
+                        i3 = i2
+                        if score > c1 {
+                            c2 = c1
+                            i2 = i1
+                            if score > c0 {
+                                c1 = c0
+                                i1 = i0
+                                c0 = score
+                                i0 = idx
+                            } else {
+                                c1 = score
+                                i1 = idx
+                            }
+                        } else {
+                            c2 = score
+                            i2 = idx
+                        }
+                    } else {
+                        c3 = score
+                        i3 = idx
+                    }
+                } else {
+                    c4 = score
+                    i4 = idx
+                }
+            }
+        }
+
+        let base = i * 5
+        result[base] = i0
+        result[base + 1] = i1
+        result[base + 2] = i2
+        result[base + 3] = i3
+        result[base + 4] = i4
+    }
+    return result
+}
+
+fn main() {
+    let raw = text(fs.read(`../../posts.json`) or exit `failed to read posts.json`)
+    let posts = json.decode(raw) or exit `failed to decode posts.json`
+    let n = posts.len
+
+    let t0 = time.monotonic_ns()
+
+    // Map each unique tag string to an integer ID and build flat CSR arrays
+    let mut tag_ids = map.new()
+    let mut tag_counts: int[] = []
+    let mut post_tag_offsets: int[] = [0]
+    let mut post_tag_flat: int[] = []
+
+    for i in 0..n {
+        let tags = posts[i].tags
+        for tag in tags {
+            let existing = map.get(tag_ids, tag)
+            if existing == null {
+                let id = tag_counts.len
+                tag_ids = map.set(tag_ids, tag, id)
+                tag_counts = tag_counts.push(1)
+                post_tag_flat = post_tag_flat.push(id)
+            } else {
+                let id: int = existing
+                tag_counts[id] += 1
+                post_tag_flat = post_tag_flat.push(id)
+            }
+        }
+        post_tag_offsets = post_tag_offsets.push(post_tag_flat.len)
+    }
+
+    let num_tags = tag_counts.len
+    let mut tag_offsets: int[] = [0]
+    let mut tag_cursor: int[] = []
+    let mut total_postings = 0
+    for tid in 0..num_tags {
+        tag_cursor = tag_cursor.push(total_postings)
+        total_postings += tag_counts[tid]
+        tag_offsets = tag_offsets.push(total_postings)
+    }
+
+    let mut tag_flat: int[] = fill(total_postings, 0)
+    for i in 0..n {
+        let t_start = post_tag_offsets[i]
+        let t_end = post_tag_offsets[i + 1]
+        for t_idx in t_start..t_end {
+            let tid = post_tag_flat[t_idx]
+            let pos = tag_cursor[tid]
+            tag_flat[pos] = i
+            tag_cursor[tid] = pos + 1
+        }
+    }
+
+    let top_indices = compute_related(n, post_tag_offsets, post_tag_flat, tag_offsets, tag_flat)
+
+    let mut out = []
+    for i in 0..n {
+        let base = i * 5
+        let rel = [
+            posts[top_indices[base]],
+            posts[top_indices[base + 1]],
+            posts[top_indices[base + 2]],
+            posts[top_indices[base + 3]],
+            posts[top_indices[base + 4]]
+        ]
+        out = out.push({
+            _id: posts[i]._id,
+            tags: posts[i].tags,
+            related: rel
+        })
+    }
+
+    let elapsed_ms = float(time.monotonic_ns() - t0) / 1000000.0
+    print(`Processing time (w/o IO): {elapsed_ms}ms`)
+
+    fs.write(`../../related_posts_prpl.json`, json.format(out)) or exit `failed to write output`
+}

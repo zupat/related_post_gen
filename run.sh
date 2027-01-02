@@ -549,6 +549,16 @@ run_goose() {
         check_output "related_posts_goose.json"
 }
 
+run_prpl() {
+    echo "Running PRPL" &&
+        cd "$ROOT_DIR/implementations/prpl" &&
+        if [ -z "$appendToFile" ]; then # only build on 5k run
+            prpl build --optimize --tree-shake related.prpl -o related
+        fi &&
+        run_command "PRPL" $runs ./related &&
+        check_output "related_posts_prpl.json"
+}
+
 run_moonbit() {
     echo "Running MoonBit" &&
         cd "$ROOT_DIR/implementations/moonbit" &&
@@ -1236,6 +1246,10 @@ elif [ "$first_arg" = "goose" ]; then
 
     run_goose
 
+elif [ "$first_arg" = "prpl" ]; then
+
+    run_prpl
+
 elif [ "$first_arg" = "moonbit" ]; then
 
     run_moonbit
@@ -1495,6 +1509,7 @@ elif [ "$first_arg" = "all" ]; then
         run_fortran || echo -e "\n" &&
         run_hare || echo -e "\n" &&
         run_goose || echo -e "\n" &&
+        run_prpl || echo -e "\n" &&
         run_moonbit || echo -e "\n" &&
         run_kova || echo -e "\n" &&
         run_blood || echo -e "\n" &&
